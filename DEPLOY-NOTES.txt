@@ -1,0 +1,4 @@
+Deploy the contents of this folder to Vercel (Other preset, no build command).
+Map: Leaflet + OpenStreetMap tiles, no Google API key. Pin uses the previously supplied coordinates 17.290607, 74.1792745; confirm the pin matches the new address. Map tiles and Leaflet require internet access.
+Branding: connect a Vercel Blob store and set BLOB_READ_WRITE_TOKEN and ADMIN_BRAND_PASSWORD to enable global publishing. Admin demo login is not production authentication; do not store patient data.
+Transitions: native document navigation with a shared cover, history restoration and reduced-motion support. Text and card motion is viewport-triggered. Test on the deployed domain and on real phones.

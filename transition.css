@@ -1,0 +1,27 @@
+/* Shared cinematic route curtain; critical styles are inlined in every document. */
+@view-transition { navigation: none; }
+html { background:#f8f9f7; }
+#sl-curtain{position:fixed;inset:0;z-index:2147483647;background:#f8f9f7;color:#164c50;display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;pointer-events:auto;touch-action:none;opacity:1;clip-path:inset(0);font-family:Arial,Helvetica,sans-serif;--sl-ease:cubic-bezier(.16,1,.3,1)}
+#sl-curtain *{box-sizing:border-box}
+#sl-curtain .sl-field{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#174e5009 1px,transparent 1px),linear-gradient(90deg,#174e5009 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 0%,transparent 78%)}
+#sl-curtain .sl-meta{position:absolute;font-size:10px;letter-spacing:.16em;line-height:1.6;text-transform:uppercase;color:#42666a;font-weight:500}
+#sl-curtain .sl-tl{top:max(24px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left))}
+#sl-curtain .sl-tr{top:max(24px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));text-align:right}
+#sl-curtain .sl-bl{bottom:max(24px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left))}
+#sl-curtain .sl-br{bottom:max(24px,env(safe-area-inset-bottom));right:max(24px,env(safe-area-inset-right));text-align:right}
+#sl-curtain .sl-center{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;width:min(88vw,520px);gap:14px}
+#sl-curtain .sl-instrument{width:clamp(150px,45vw,280px);height:auto;overflow:visible;display:block;color:#286469}
+#sl-curtain .sl-title{font-family:Georgia,'Times New Roman',serif;font-size:clamp(27px,5vw,49px);font-weight:400;line-height:1.12;letter-spacing:-.035em;margin:0;color:#17494c}
+#sl-curtain .sl-kicker{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#527276;margin:0}
+#sl-curtain .sl-ring{stroke-dasharray:1000;stroke-dashoffset:1000;animation:sl-draw 850ms var(--sl-ease) 90ms forwards}
+#sl-curtain .sl-mark{animation:sl-mark-in 650ms var(--sl-ease) 160ms both}
+#sl-curtain .sl-center{animation:sl-center-in 700ms var(--sl-ease) 100ms both}
+#sl-curtain.sl-enter{animation:sl-cover-in 260ms var(--sl-ease) both}
+#sl-curtain.sl-exit{animation:sl-curtain-out 460ms var(--sl-ease) both}
+@keyframes sl-cover-in{from{opacity:0}to{opacity:1}}
+@keyframes sl-curtain-out{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 100% 0)}}
+@keyframes sl-draw{to{stroke-dashoffset:0}}
+@keyframes sl-mark-in{from{opacity:0}to{opacity:1}}
+@keyframes sl-center-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){#sl-curtain .sl-meta{font-size:8px;letter-spacing:.1em}#sl-curtain .sl-tl,#sl-curtain .sl-bl{left:16px}#sl-curtain .sl-tr,#sl-curtain .sl-br{right:16px}#sl-curtain .sl-center{gap:10px}#sl-curtain .sl-detail{display:none}#sl-curtain .sl-field{background-size:32px 32px}}
+@media(prefers-reduced-motion:reduce){#sl-curtain *,#sl-curtain{animation:none!important;transition:none!important}#sl-curtain .sl-ring{stroke-dashoffset:0}}

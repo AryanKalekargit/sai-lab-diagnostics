@@ -1,0 +1,44 @@
+/* Shared page experience: no animated text rasterization. */
+#sl-route-cover{position:fixed;inset:0;z-index:2147483000;background:#f5f8f6;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity 220ms ease;}
+#sl-route-cover.sl-covered{opacity:1;pointer-events:auto}
+#sl-route-cover .route-mark{width:48px;height:48px;border:2px solid #d5e5e1;border-top-color:#087f83;border-radius:50%;animation:sl-spin .8s linear infinite}
+@keyframes sl-spin{to{transform:rotate(360deg)}}
+.sl-enter-card{animation:sl-card-in 480ms cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--sl-delay,0ms)}
+@keyframes sl-card-in{from{opacity:.15;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.sl-enter-copy{animation:sl-copy-in 480ms ease-out both;animation-delay:var(--sl-delay,0ms)}
+@keyframes sl-copy-in{from{opacity:.25}to{opacity:1}}
+.sl-map-frame{display:block;width:100%;height:100%;border:0;background:#eef3f1}
+@media(prefers-reduced-motion:reduce){#sl-route-cover{display:none!important}.sl-enter-card,.sl-enter-copy{animation:none!important}}
+/* Keep text on a stable font baseline; animate opacity, not glyph geometry. */
+.sl-mask-line,.sl-mask-line-inner,.sl-char-mask,.sl-char-inner{transform:none!important;will-change:auto!important;overflow:visible!important}
+.sl-mask-line-inner,.sl-char-inner{opacity:1!important;transition:none!important}
+[data-motion-settle],[data-motion-settle].is-inview{letter-spacing:inherit!important;transition:opacity .45s ease!important}
+[data-motion-outline]{color:#087f83!important;-webkit-text-stroke:0!important}
+[data-motion-step]{transform:none!important;will-change:auto!important;transition-property:opacity!important}
+.sl-scroll-word{color:inherit!important;transition:none!important}
+.sl-scroll-word.sl-word-accent{color:#087f83!important}
+/* Motion uses opacity for type: no per-character transforms or font swaps. */
+@view-transition { navigation: none; }
+::view-transition-old(root){animation:sl-out 160ms ease both}
+::view-transition-new(root){animation:sl-in 260ms ease both}
+@keyframes sl-out{to{opacity:0}}
+@keyframes sl-in{from{opacity:0}to{opacity:1}}
+.sl-page-enter{animation:sl-in 340ms ease-out both}
+[data-sl-logo]{max-width:100%;object-fit:contain}
+#sl-brand-admin input,#sl-brand-admin button{border:1px solid #a6bcb9;border-radius:6px;padding:8px;max-width:100%}
+#sl-brand-admin button{background:#07595e;color:white;cursor:pointer}
+@media(max-width:1023px){header a:has(> span > [data-sl-logo]){min-width:0} [data-sl-logo]{flex-shrink:0} }
+@media(prefers-reduced-motion:reduce){.sl-page-enter,.sl-enter-copy,.sl-enter-card{animation:none!important}::view-transition-old(root),::view-transition-new(root){animation:none!important}}
+/* Single transition owner. Avoid overlapping native and scripted snapshots. */
+@view-transition { navigation: none; }
+html::before{content:"";position:fixed;inset:0;background:#f8f9f7;z-index:2147483646;pointer-events:none;opacity:0;visibility:hidden;transition:opacity 210ms ease,visibility 0s linear 210ms;}
+html.sl-route-busy::before{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 180ms ease,visibility 0s;}
+.sl-copy-motion{animation:sl-copy-v2 620ms ease-out both;animation-delay:var(--sl-delay,0ms)}
+.sl-card-motion{animation:sl-card-v2 650ms cubic-bezier(.2,.7,.2,1) both;animation-delay:var(--sl-delay,0ms)}
+@keyframes sl-copy-v2{from{opacity:.3}to{opacity:1}}
+@keyframes sl-card-v2{from{opacity:.25;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.sl-pin{background:#087f83;border:2px solid white;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 8px #0004;display:grid;place-items:center;color:white;font-size:19px}.sl-pin span{transform:rotate(45deg)}
+.sl-map-link{display:grid;place-items:center;height:100%;padding:16px;background:#eef3f1;color:#07595e;text-decoration:underline}
+@media(prefers-reduced-motion:reduce){html::before{display:none!important}.sl-copy-motion,.sl-card-motion{animation:none!important}}
+/* Keep legacy reveal targets visible even if observers or scripts fail. */
+[data-reveal],[data-motion-section],.sl-img-reveal{opacity:1!important;transform:none!important}
