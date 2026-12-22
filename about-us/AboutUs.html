@@ -1,0 +1,1556 @@
+<!DOCTYPE html><html lang="en"><head><style id="sl-cinema-critical">/* Shared cinematic route curtain; critical styles are inlined in every document. */
+@view-transition { navigation: none; }
+html { background:#f8f9f7; }
+#sl-curtain{position:fixed;inset:0;z-index:2147483647;background:#f8f9f7;color:#164c50;display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;pointer-events:auto;touch-action:none;opacity:1;clip-path:inset(0);font-family:Arial,Helvetica,sans-serif;--sl-ease:cubic-bezier(.16,1,.3,1)}
+#sl-curtain *{box-sizing:border-box}
+#sl-curtain .sl-field{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#174e5009 1px,transparent 1px),linear-gradient(90deg,#174e5009 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 0%,transparent 78%)}
+#sl-curtain .sl-meta{position:absolute;font-size:10px;letter-spacing:.16em;line-height:1.6;text-transform:uppercase;color:#42666a;font-weight:500}
+#sl-curtain .sl-tl{top:max(24px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left))}
+#sl-curtain .sl-tr{top:max(24px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));text-align:right}
+#sl-curtain .sl-bl{bottom:max(24px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left))}
+#sl-curtain .sl-br{bottom:max(24px,env(safe-area-inset-bottom));right:max(24px,env(safe-area-inset-right));text-align:right}
+#sl-curtain .sl-center{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;width:min(88vw,520px);gap:14px}
+#sl-curtain .sl-instrument{width:clamp(150px,45vw,280px);height:auto;overflow:visible;display:block;color:#286469}
+#sl-curtain .sl-title{font-family:Georgia,'Times New Roman',serif;font-size:clamp(27px,5vw,49px);font-weight:400;line-height:1.12;letter-spacing:-.035em;margin:0;color:#17494c}
+#sl-curtain .sl-kicker{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#527276;margin:0}
+#sl-curtain .sl-ring{stroke-dasharray:1000;stroke-dashoffset:1000;animation:sl-draw 850ms var(--sl-ease) 90ms forwards}
+#sl-curtain .sl-mark{animation:sl-mark-in 650ms var(--sl-ease) 160ms both}
+#sl-curtain .sl-center{animation:sl-center-in 700ms var(--sl-ease) 100ms both}
+#sl-curtain.sl-enter{animation:sl-cover-in 260ms var(--sl-ease) both}
+#sl-curtain.sl-exit{animation:sl-curtain-out 460ms var(--sl-ease) both}
+@keyframes sl-cover-in{from{opacity:0}to{opacity:1}}
+@keyframes sl-curtain-out{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 100% 0)}}
+@keyframes sl-draw{to{stroke-dashoffset:0}}
+@keyframes sl-mark-in{from{opacity:0}to{opacity:1}}
+@keyframes sl-center-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){#sl-curtain .sl-meta{font-size:8px;letter-spacing:.1em}#sl-curtain .sl-tl,#sl-curtain .sl-bl{left:16px}#sl-curtain .sl-tr,#sl-curtain .sl-br{right:16px}#sl-curtain .sl-center{gap:10px}#sl-curtain .sl-detail{display:none}#sl-curtain .sl-field{background-size:32px 32px}}
+@media(prefers-reduced-motion:reduce){#sl-curtain *,#sl-curtain{animation:none!important;transition:none!important}#sl-curtain .sl-ring{stroke-dashoffset:0}}
+</style><script id="sl-cinema-controller">(function(){'use strict';
+if(window.__slCinema)return;window.__slCinema=true;
+const root=document.documentElement, reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const key='sl-cinema-route-v1', stateKey='slCinemaIndex';
+const icons={
+ home:'<path d="M29 65 60 39l31 26M37 59v32h46V59M52 91V71h16v20M44 53V42h10"/>',
+ tests:'<path d="m48 35 16-9 6 10-16 9zM56 44l13 21M66 58c15 2 19 13 14 22-3 6-9 9-16 9M40 72h27M45 76v13M34 92h53M47 54l-8 5 4 7 8-5z"/>',
+ packages:'<path d="m35 47 25-13 25 13-25 13zM35 58l25 13 25-13M35 69l25 13 25-13M45 43l25 13"/>',
+ about:'<path d="M32 90h56M38 90V50l22-15 22 15v40M49 90V70h22v20M45 55h7v7h-7zM68 55h7v7h-7zM57 48h6v8h-6z"/>',
+ reports:'<path d="M41 31h27l15 15v44H41zM68 31v16h15M49 57h25M49 65h25M49 73h16"/>',
+ contact:'<path d="M34 42h52v36H55l-13 10V78h-8zM44 54h32M44 63h23"/>',
+ quality:'<path d="M60 30 83 39v20c0 15-10 25-23 31-13-6-23-16-23-31V39zM49 59l8 8 15-17"/>'};
+function info(url){let p=new URL(url,location.href).pathname.toLowerCase();if(p.includes('healthpackage')||p.includes('health-packages'))return ['Health Packages','packages'];if(p.includes('individualtest'))return ['Test Details','reports'];if(p.includes('testsandservices')||p.includes('tests-and-services'))return ['Diagnostic Tests','tests'];if(p.includes('aboutus')||p.includes('about-us'))return ['About Laboratory','about'];if(p.includes('quality'))return ['Quality & Standards','quality'];if(p.includes('admin'))return ['Admin Portal','reports'];if(new URL(url,location.href).hash.toLowerCase()==='#contact')return ['Contact','contact'];return ['Home','home'];}
+function get(){try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch(e){return null}}
+function put(v){try{sessionStorage.setItem(key,JSON.stringify(v))}catch(e){}}
+function clear(){try{sessionStorage.removeItem(key)}catch(e){}}
+function index(){return history.state&&Number.isInteger(history.state[stateKey])?history.state[stateKey]:0;}
+function stamp(n){try{history.replaceState({...history.state,[stateKey]:n},'')}catch(e){}}
+const nav=performance.getEntriesByType('navigation')[0];
+let pending=get(), initialDir=pending&&pending.dir||(nav&&nav.type==='back_forward'?'back':'forward');
+if(nav&&nav.type==='back_forward'&&pending&&Number.isInteger(pending.index))initialDir=index()<pending.index?'back':'forward';
+if(!history.state||!Number.isInteger(history.state[stateKey]))stamp(pending&&pending.index!=null?pending.index:0);
+let curtain=null, busy=false, generation=0, watchdog=0, lastTarget='', started=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+function mount(url,dir,animate){
+ if(curtain)curtain.remove();
+ const [title,kind]=info(url);const el=document.createElement('div');el.id='sl-curtain';el.setAttribute('role','status');el.setAttribute('aria-label','Opening '+title);el.setAttribute('aria-live','polite');
+ el.innerHTML=`<div class="sl-field"></div><div class="sl-meta sl-tl">SAI LAB<br>DIAGNOSTICS</div><div class="sl-meta sl-tr">ROUTE / ${dir==='back'?'RETURN':'FORWARD'}<br>CALIBRATION</div><div class="sl-center"><p class="sl-kicker">Destination</p><svg class="sl-instrument" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g stroke="currentColor" stroke-width=".55" opacity=".55"><circle class="sl-ring" cx="60" cy="60" r="53" pathLength="1000"/><circle class="sl-ring" cx="60" cy="60" r="46" pathLength="1000" stroke-dasharray="2 3"/><circle cx="60" cy="60" r="36" opacity=".5"/><path d="M60 1v10M60 109v10M1 60h10M109 60h10"/><path class="sl-detail" d="M17 17l8 8m70 70 8 8m0-86-8 8M25 95l-8 8"/></g><g stroke="currentColor" stroke-width=".7" opacity=".65">${ticks()}</g><g class="sl-mark" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" transform="translate(12 12) scale(.8)">${icons[kind]}</g></svg><h2 class="sl-title"></h2></div><div class="sl-meta sl-bl">PRECISION / 01</div><div class="sl-meta sl-br">SAI LAB<br>KARAD</div>`;
+ el.querySelector('.sl-title').textContent=title;if(animate&&!reduce.matches)el.classList.add('sl-enter');root.appendChild(el);curtain=el;started=performance.now();return el;
+}
+function ticks(){let s='';for(let i=0;i<60;i++){let a=i*Math.PI/30, r=i%5===0?48:50;let x=60+Math.cos(a)*r,y=60+Math.sin(a)*r,X=60+Math.cos(a)*52,Y=60+Math.sin(a)*52;s+=`<path d="M${x.toFixed(2)} ${y.toFixed(2)}L${X.toFixed(2)} ${Y.toFixed(2)}"/>`;}return s;}
+function remove(){if(curtain)curtain.remove();curtain=null;busy=false;clearTimeout(watchdog);}
+async function ready(dir,minimum){const g=++generation;busy=true;if(!curtain)mount(location.href,dir,false);const el=curtain;
+ if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+ if(document.fonts)await Promise.race([document.fonts.ready,sleep(650)]);
+ await frame();if(g!==generation||curtain!==el)return;
+ if(reduce.matches){clear();remove();return;}
+ await sleep(Math.max(0,minimum-(performance.now()-started)));if(g!==generation||curtain!==el)return;
+ el.classList.remove('sl-enter');el.classList.add('sl-exit');
+ await sleep(480);if(g===generation&&curtain===el){clear();remove();}
+}
+// On a fresh document, cover before body paint when arriving from a route.
+if(pending || (nav&&nav.type==='back_forward')){mount(location.href,initialDir,false);ready(initialDir,780);}
+// Preserve a covered page in the back/forward cache, never a stale screenshot.
+window.addEventListener('pagehide',()=>{++generation;busy=false;if(!curtain)mount(location.href,'back',false);if(curtain){curtain.classList.remove('sl-exit','sl-enter');}});
+window.addEventListener('pageshow',e=>{if(e.persisted){const p=get();let dir=p&&Number.isInteger(p.index)&&index()>p.index?'forward':'back';mount(location.href,dir,true);ready(dir,780);}});
+if(window.navigation)window.navigation.addEventListener('navigate',e=>{if(e.navigationType==='traverse'&&!e.destination.sameDocument){put({dir:'back',index:index()});if(!curtain)mount(location.href,'back',false);}});
+window.addEventListener('popstate',()=>{if(curtain&&!busy&&document.visibilityState==='visible')ready('back',500);});
+document.addEventListener('click',async e=>{
+ const a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.hasAttribute('download')||(a.target&&a.target!=='_self'))return;
+ let u;try{u=new URL(a.href,location.href)}catch(_){return;}
+ if(u.origin!==location.origin||!/^https?:$/.test(u.protocol)||u.pathname===location.pathname&&u.search===location.search||(!u.pathname.endsWith('.html')&&!u.pathname.endsWith('/')))return;
+ e.preventDefault();if(busy)return;busy=true;lastTarget=u.href;const g=++generation;const n=index()+1;put({dir:'forward',index:n});mount(u.href,'forward',true);
+ // Hold an opaque cover before changing documents. Browser history remains native.
+ if(!reduce.matches)await sleep(250);if(g!==generation)return;
+ try{location.assign(u.href)}catch(err){clear();remove();return;}
+ watchdog=setTimeout(()=>{if(busy&&location.href!==lastTarget){clear();remove();}},12000);
+},true);
+// Recovery for interrupted navigations and a restored document with no pending route.
+window.addEventListener('pageshow',e=>{if(!e.persisted&&!pending&&curtain)remove();});
+})();</script>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="../favicon.ico"><link rel="stylesheet" href="../experience.css"><script defer src="../experience.js"></script><script defer src="../branding.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Us &amp; Founder&#39;s Story — Sai Lab Diagnostics | Karad, Maharashtra</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#087F83',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#07595E',
+        'on-primary-deep': '#FFFFFF',
+        'primary-container': '#DDF1EF',
+        'on-primary-container': '#07595E',
+        'secondary': '#526465',
+        'on-secondary': '#FFFFFF',
+        'surface': '#F8F9F7',
+        'on-surface': '#142A2C',
+        'surface-variant': '#EEF3F1',
+        'on-surface-variant': '#526465',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container': '#EEF3F1',
+        'surface-container-high': '#E4ECE9',
+        'outline': '#D9E2DF',
+        'outline-strong': '#B8C7C3',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        '4xl': '64px',
+        '5xl': '96px',
+        '6xl': '128px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['84px', { lineHeight: '88px', letterSpacing: '-2.5px', fontWeight: '500' }],
+        'display-xl-mobile': ['44px', { lineHeight: '48px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '500' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-mono': ['12px', { lineHeight: '16px', letterSpacing: '1.4px', fontWeight: '600' }],
+        'label-mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-reveal': '300ms',
+        'hero-entrance': '700ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-reveal': '0ms',
+        'hero-entrance': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-reveal': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-entrance': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .lang-devanagari { font-family: "Noto Sans Devanagari", "Manrope", sans-serif; }
+    @keyframes eyebrowReveal {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .eyebrow-animated {
+      animation: eyebrowReveal 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      transition: color 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 550ms cubic-bezier(0.16, 1, 0.3, 1), transform 550ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    [data-reveal].is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Uiverse.io (Cevorob/good-wolverine-51) Scoped Burger Menu */
+    .sl-burger {
+      position: relative;
+      width: 32px;
+      height: 24px;
+      background: transparent;
+      cursor: pointer;
+      display: inline-block;
+    }
+    .sl-burger input { display: none; }
+    .sl-burger span {
+      display: block;
+      position: absolute;
+      height: 2.5px;
+      width: 100%;
+      background: #142A2C;
+      border-radius: 9px;
+      opacity: 1;
+      left: 0;
+      transform: rotate(0deg);
+      transition: .25s ease-in-out;
+    }
+    .sl-burger span:nth-of-type(1) { top: 0px; transform-origin: left center; }
+    .sl-burger span:nth-of-type(2) { top: 50%; transform: translateY(-50%); transform-origin: left center; }
+    .sl-burger span:nth-of-type(3) { top: 100%; transform-origin: left center; transform: translateY(-100%); }
+    .sl-burger input:checked ~ span:nth-of-type(1) { transform: rotate(45deg); top: 0px; left: 4px; }
+    .sl-burger input:checked ~ span:nth-of-type(2) { width: 0%; opacity: 0; }
+    .sl-burger input:checked ~ span:nth-of-type(3) { transform: rotate(-45deg); top: 22px; left: 4px; }
+
+    /* Uiverse.io (vinodjangid07/afraid-falcon-17) Scoped Back to Top Button */
+    .sl-back-to-top {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 50;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background-color: #07595E;
+      border: 1px solid #D9E2DF;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0px 0px 0px 4px rgba(8, 127, 131, 0.18);
+      cursor: pointer;
+      transition-duration: 0.3s;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+    }
+    .sl-back-to-top.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .sl-back-to-top .sl-svg-icon { width: 12px; transition-duration: 0.3s; }
+    .sl-back-to-top .sl-svg-icon path { fill: #FFFFFF; }
+    .sl-back-to-top:hover { width: 140px; border-radius: 50px; background-color: #087F83; align-items: center; }
+    .sl-back-to-top:hover .sl-svg-icon { transition-duration: 0.3s; transform: translateY(-200%); }
+    .sl-back-to-top::before {
+      position: absolute;
+      bottom: -20px;
+      content: "Back to Top";
+      color: #FFFFFF;
+      font-family: "Manrope", sans-serif;
+      font-size: 0px;
+      white-space: nowrap;
+    }
+    .sl-back-to-top:hover::before { font-size: 13px; opacity: 1; bottom: unset; transition-duration: 0.3s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      [data-reveal] { opacity: 1; transform: none; transition: none; }
+      .sl-burger span, .sl-back-to-top { transition: none; }
+    }
+  </style>
+  
+  <script>(function () {
+  "use strict";
+
+  var STYLE_ID = "sl-motion-styles";
+  var EASE_PRIMARY = "cubic-bezier(0.16, 1, 0.3, 1)";
+  var EASE_SECONDARY = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+  var controllers = {
+    observers: [],
+    listeners: [],
+    rafId: null,
+    heroDone: false,
+    initialized: false
+  };
+
+  function prefersReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isFinePointer() {
+    try {
+      return window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function addListener(target, type, fn, opts) {
+    if (!target || !target.addEventListener) return;
+    target.addEventListener(type, fn, opts);
+    controllers.listeners.push({ target: target, type: type, fn: fn, opts: opts });
+  }
+
+  function cleanupAll() {
+    while (controllers.observers.length) {
+      try {
+        controllers.observers.pop().disconnect();
+      } catch (e) {}
+    }
+    while (controllers.listeners.length) {
+      var item = controllers.listeners.pop();
+      try {
+        item.target.removeEventListener(item.type, item.fn, item.opts);
+      } catch (e) {}
+    }
+    if (controllers.rafId !== null) {
+      cancelAnimationFrame(controllers.rafId);
+      controllers.rafId = null;
+    }
+    controllers.initialized = false;
+  }
+
+  function injectStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    var css = [
+      ":root {",
+      "  --sl-ease-primary: " + EASE_PRIMARY + ";",
+      "  --sl-ease-secondary: " + EASE_SECONDARY + ";",
+      "}",
+      /* Scroll progress bar at top of sticky header */
+      ".sl-scroll-progress {",
+      "  position: absolute; top: 0; left: 0; right: 0; height: 2px;",
+      "  background: #087F83; transform-origin: left center;",
+      "  transform: scaleX(0); z-index: 60; pointer-events: none;",
+      "  will-change: transform;",
+      "}",
+      /* Scroll-aware header adaptation */
+      "#site-header {",
+      "  transition: box-shadow 280ms var(--sl-ease-secondary), background-color 280ms var(--sl-ease-secondary), border-color 280ms var(--sl-ease-secondary);",
+      "}",
+      "#site-header.sl-header-scrolled {",
+      "  box-shadow: 0 6px 24px -12px rgba(20, 42, 44, 0.12);",
+      "  border-bottom-color: #B8C7C3;",
+      "}",
+      "#site-header .sl-utility-strip {",
+      "  transition: max-height 320ms var(--sl-ease-primary), opacity 240ms ease, padding 320ms var(--sl-ease-primary);",
+      "  max-height: 48px; overflow: hidden;",
+      "}",
+      "#site-header.sl-header-compact .sl-utility-strip {",
+      "  max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; border-bottom-width: 0;",
+      "}",
+      /* Nav link underline & active indicator */
+      ".sl-nav-link {",
+      "  position: relative; display: inline-flex; align-items: center;",
+      "}",
+      ".sl-nav-link::after {",
+      "  content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1.5px;",
+      "  background: #087F83; transform: scaleX(0); transform-origin: left center;",
+      "  transition: transform 280ms var(--sl-ease-primary);",
+      "}",
+      ".sl-nav-link:hover::after,",
+      ".sl-nav-link.sl-nav-active::after {",
+      "  transform: scaleX(1);",
+      "}",
+      ".sl-nav-link.sl-nav-active {",
+      "  color: #07595E !important;",
+      "}",
+      /* Masked typography reveals */
+      ".sl-mask-line {",
+      "  display: block; overflow: hidden; padding-bottom: 0.16em; margin-bottom: -0.16em;",
+      "}",
+      ".sl-mask-line-inner {",
+      "  display: block;",
+      "  transform: translate3d(0, 108%, 0);",
+      "  opacity: 0;",
+      "  transition: transform 740ms var(--sl-ease-primary), opacity 520ms var(--sl-ease-secondary);",
+      "  will-change: transform, opacity;",
+      "}",
+      ".is-inview .sl-mask-line-inner,",
+      ".sl-mask-line.is-inview .sl-mask-line-inner {",
+      "  transform: translate3d(0, 0, 0); opacity: 1;",
+      "}",
+      /* Selective character-level stagger for hero display headings */
+      ".sl-char-mask {",
+      "  display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.16em; margin-bottom: -0.16em;",
+      "}",
+      ".sl-char-inner {",
+      "  display: inline-block;",
+      "  transform: translate3d(0, 114%, 0);",
+      "  opacity: 0;",
+      "  transition: transform 720ms var(--sl-ease-primary), opacity 480ms ease;",
+      "  will-change: transform, opacity;",
+      "}",
+      ".is-inview .sl-char-inner {",
+      "  transform: translate3d(0, 0, 0); opacity: 1;",
+      "}",
+      /* Subtle letter-spacing settle */
+      "[data-motion-settle] {",
+      "  letter-spacing: 0.02em;",
+      "  transition: letter-spacing 820ms var(--sl-ease-primary);",
+      "}",
+      "[data-motion-settle].is-inview {",
+      "  letter-spacing: -0.02em;",
+      "}",
+      /* Outline-to-solid display transformation */
+      "[data-motion-outline] {",
+      "  -webkit-text-stroke: 1.25px #087F83;",
+      "  color: transparent;",
+      "  transition: color 720ms var(--sl-ease-primary) 200ms, -webkit-text-stroke-color 720ms var(--sl-ease-primary) 200ms;",
+      "}",
+      "[data-motion-outline].is-inview {",
+      "  color: #087F83;",
+      "  -webkit-text-stroke-color: transparent;",
+      "}",
+      /* Scroll-linked word-by-word editorial activation */
+      ".sl-scroll-word {",
+      "  transition: color 180ms ease, opacity 180ms ease;",
+      "  color: rgba(20, 42, 44, 0.34);",
+      "}",
+      ".sl-scroll-word.is-active {",
+      "  color: #142A2C;",
+      "}",
+      ".sl-scroll-word.sl-word-accent.is-active {",
+      "  color: #087F83;",
+      "}",
+      /* Section 5-step choreography */
+      "[data-motion-step] {",
+      "  opacity: 0;",
+      "  transform: translate3d(0, 14px, 0);",
+      "  transition: opacity 540ms var(--sl-ease-secondary), transform 680ms var(--sl-ease-primary);",
+      "  will-change: opacity, transform;",
+      "}",
+      "[data-motion-step='1'] { transition-delay: 0ms; }",
+      "[data-motion-step='2'] { transition-delay: 65ms; }",
+      "[data-motion-step='3'] { transition-delay: 130ms; }",
+      "[data-motion-step='4'] { transition-delay: 195ms; }",
+      "[data-motion-step='5'] { transition-delay: 260ms; }",
+      ".is-inview [data-motion-step],",
+      "[data-motion-step].is-inview {",
+      "  opacity: 1; transform: translate3d(0, 0, 0);",
+      "}",
+      /* Image mask reveals + 1.08 -> 1.0 scale + architectural lead block */
+      ".sl-img-reveal {",
+      "  position: relative; overflow: hidden;",
+      "  clip-path: inset(0 0 100% 0);",
+      "  transition: clip-path 920ms var(--sl-ease-primary);",
+      "  will-change: clip-path;",
+      "}",
+      ".sl-img-reveal img {",
+      "  transform: scale(1.08);",
+      "  transition: transform 1020ms var(--sl-ease-primary);",
+      "  will-change: transform;",
+      "}",
+      ".sl-img-reveal.is-inview,",
+      ".is-inview .sl-img-reveal {",
+      "  clip-path: inset(0 0 0% 0);",
+      "}",
+      ".sl-img-reveal.is-inview img,",
+      ".is-inview .sl-img-reveal img {",
+      "  transform: scale(1);",
+      "}",
+      ".sl-arch-curtain {",
+      "  position: absolute; inset: 0; z-index: 3; pointer-events: none;",
+      "  background: #DDF1EF; border-left: 2px solid #087F83;",
+      "  transform: scaleX(1); transform-origin: right center;",
+      "  transition: transform 780ms var(--sl-ease-primary) 120ms;",
+      "}",
+      ".sl-img-reveal.is-inview .sl-arch-curtain,",
+      ".is-inview .sl-img-reveal .sl-arch-curtain {",
+      "  transform: scaleX(0);",
+      "}",
+      /* Technical measurement lines & SVG route drawing */
+      ".sl-line-draw {",
+      "  transform-origin: left center; transform: scaleX(0);",
+      "  transition: transform 850ms var(--sl-ease-primary) 140ms;",
+      "}",
+      ".is-inview .sl-line-draw, .sl-line-draw.is-inview {",
+      "  transform: scaleX(1);",
+      "}",
+      ".sl-svg-draw {",
+      "  transition: stroke-dashoffset 1100ms var(--sl-ease-primary);",
+      "}",
+      /* Home Sample Collection 4-stage sequence */
+      ".sl-collection-stage {",
+      "  opacity: 0.42; transform: translate3d(0, 10px, 0);",
+      "  transition: opacity 520ms var(--sl-ease-secondary), transform 620ms var(--sl-ease-primary), border-color 420ms ease;",
+      "}",
+      ".sl-collection-stage.is-stage-active {",
+      "  opacity: 1; transform: translate3d(0, 0, 0);",
+      "  border-color: rgba(8, 127, 131, 0.48);",
+      "}",
+      ".sl-stage-node {",
+      "  transition: background-color 380ms ease, color 380ms ease, border-color 380ms ease, transform 420ms var(--sl-ease-primary);",
+      "}",
+      ".sl-collection-stage.is-stage-active .sl-stage-node {",
+      "  background-color: #087F83; color: #FFFFFF; border-color: #087F83;",
+      "  transform: scale(1.06);",
+      "}",
+      /* Continuous restrained ambient motion (12-30s cycles, paused offscreen) */
+      "@keyframes slSpinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }",
+      "@keyframes slSpinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }",
+      "@keyframes slFloatSubtle { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -4px, 0); } }",
+      "@keyframes slScanLine { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 12% { opacity: 0.35; } 88% { opacity: 0.35; } 100% { transform: translate3d(0, 220px, 0); opacity: 0; } }",
+      "@keyframes slGridDrift { 0% { background-position: 0 0; } 100% { background-position: 40px 40px; } }",
+      ".sl-ambient-spin { transform-origin: center; animation: slSpinSlow 26s linear infinite; }",
+      ".sl-ambient-spin-rev { transform-origin: center; animation: slSpinReverse 30s linear infinite; }",
+      ".sl-ambient-float { animation: slFloatSubtle 14s ease-in-out infinite; }",
+      ".sl-ambient-scan { animation: slScanLine 16s var(--sl-ease-secondary) infinite; }",
+      ".sl-ambient-grid { animation: slGridDrift 28s linear infinite; }",
+      ".sl-ambient-paused, .sl-ambient-paused * { animation-play-state: paused !important; }",
+      /* Micro-interactions: buttons, cards, form fields, mobile menu */
+      ".sl-service-card, article.rounded-md {",
+      "  transition: transform 300ms var(--sl-ease-primary), border-color 280ms ease, box-shadow 300ms ease;",
+      "}",
+      "@media (hover: hover) and (pointer: fine) {",
+      "  .sl-service-card:hover { transform: translate3d(0, -3px, 0); }",
+      "}",
+      "input, select, textarea {",
+      "  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;",
+      "}",
+      /* Mobile menu staggered reveal */
+      ".sl-mobile-menu-anim { transition: opacity 280ms var(--sl-ease-primary), transform 340ms var(--sl-ease-primary); }",
+      ".sl-mobile-menu-item {",
+      "  opacity: 0; transform: translate3d(0, 12px, 0);",
+      "  transition: opacity 380ms var(--sl-ease-secondary), transform 440ms var(--sl-ease-primary);",
+      "}",
+      ".sl-mobile-menu-open .sl-mobile-menu-item {",
+      "  opacity: 1; transform: translate3d(0, 0, 0);",
+      "}",
+      /* Reduced motion safety */
+      "@media (prefers-reduced-motion: reduce) {",
+      "  .sl-mask-line-inner, .sl-char-inner, [data-motion-step], .sl-collection-stage, .sl-mobile-menu-item {",
+      "    opacity: 1 !important; transform: none !important; transition: none !important;",
+      "  }",
+      "  .sl-img-reveal { clip-path: none !important; transition: none !important; }",
+      "  .sl-img-reveal img { transform: none !important; transition: none !important; }",
+      "  .sl-arch-curtain { display: none !important; }",
+      "  [data-motion-outline] { color: #087F83 !important; -webkit-text-stroke-color: transparent !important; }",
+      "  [data-motion-settle] { letter-spacing: normal !important; }",
+      "  .sl-scroll-word { color: #142A2C !important; }",
+      "  .sl-scroll-word.sl-word-accent { color: #087F83 !important; }",
+      "  .sl-ambient-spin, .sl-ambient-spin-rev, .sl-ambient-float, .sl-ambient-scan, .sl-ambient-grid { animation: none !important; }",
+      "}"
+    ].join("\n");
+
+    var style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = css;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  /* Split a heading into masked lines or selective characters while preserving child spans (like .text-primary) */
+  function splitHeadingChars(el) {
+    if (!el || el.dataset.slSplitDone === "chars") return;
+    if (prefersReducedMotion()) return;
+    el.dataset.slSplitDone = "chars";
+    var idx = 0;
+
+    function processNode(node) {
+      if (node.nodeType === 3) {
+        var text = node.nodeValue || "";
+        var frag = document.createDocumentFragment();
+        var tokens = text.split(/(\s+)/);
+        tokens.forEach(function (tok) {
+          if (!tok) return;
+          if (/^\s+$/.test(tok)) {
+            frag.appendChild(document.createTextNode(tok));
+          } else {
+            var wordWrap = document.createElement("span");
+            wordWrap.style.display = "inline-block";
+            wordWrap.style.whiteSpace = "nowrap";
+            for (var i = 0; i < tok.length; i++) {
+              var mask = document.createElement("span");
+              mask.className = "sl-char-mask";
+              var inner = document.createElement("span");
+              inner.className = "sl-char-inner";
+              inner.style.transitionDelay = (idx * 20) + "ms";
+              inner.textContent = tok[i];
+              mask.appendChild(inner);
+              wordWrap.appendChild(mask);
+              idx++;
+            }
+            frag.appendChild(wordWrap);
+          }
+        });
+        node.parentNode.replaceChild(frag, node);
+      } else if (node.nodeType === 1) {
+        var children = Array.prototype.slice.call(node.childNodes);
+        children.forEach(processNode);
+      }
+    }
+
+    var topChildren = Array.prototype.slice.call(el.childNodes);
+    topChildren.forEach(processNode);
+  }
+
+  function splitHeadingMask(el) {
+    if (!el || el.dataset.slSplitDone) return;
+    if (prefersReducedMotion()) return;
+    el.dataset.slSplitDone = "line";
+    var wrapper = document.createElement("span");
+    wrapper.className = "sl-mask-line";
+    var inner = document.createElement("span");
+    inner.className = "sl-mask-line-inner";
+    while (el.firstChild) {
+      inner.appendChild(el.firstChild);
+    }
+    wrapper.appendChild(inner);
+    el.appendChild(wrapper);
+  }
+
+  function prepareScrollWords(el) {
+    if (!el || el.dataset.slWordsDone) return;
+    el.dataset.slWordsDone = "1";
+
+    function walk(node, isAccent) {
+      if (node.nodeType === 3) {
+        var text = node.nodeValue || "";
+        var parts = text.split(/(\s+)/);
+        var frag = document.createDocumentFragment();
+        parts.forEach(function (part) {
+          if (!part) return;
+          if (/^\s+$/.test(part)) {
+            frag.appendChild(document.createTextNode(part));
+          } else {
+            var span = document.createElement("span");
+            span.className = "sl-scroll-word" + (isAccent ? " sl-word-accent" : "");
+            span.textContent = part;
+            frag.appendChild(span);
+          }
+        });
+        node.parentNode.replaceChild(frag, node);
+      } else if (node.nodeType === 1) {
+        var accent = isAccent || node.classList.contains("text-primary") || node.classList.contains("text-primary-deep");
+        Array.prototype.slice.call(node.childNodes).forEach(function (c) {
+          walk(c, accent);
+        });
+      }
+    }
+
+    Array.prototype.slice.call(el.childNodes).forEach(function (c) {
+      walk(c, false);
+    });
+  }
+
+  function setupNavigationMotion() {
+    var header = document.getElementById("site-header");
+    if (!header) return;
+
+    // Add thin scroll progress bar if not present
+    var bar = header.querySelector(".sl-scroll-progress");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "sl-scroll-progress";
+      bar.setAttribute("aria-hidden", "true");
+      header.insertBefore(bar, header.firstChild);
+    }
+
+    // Mark nav links with .sl-nav-link
+    var navLinks = header.querySelectorAll("nav a[href]");
+    navLinks.forEach(function (a) {
+      a.classList.add("sl-nav-link");
+    });
+
+    // Enhance mobile burger menu choreography if present
+    var burger = header.querySelector(".sl-burger");
+    var mobileNav = document.getElementById("mobile-nav") || document.getElementById("mob-drawer") || document.querySelector("[data-mobile-menu]");
+    if (burger && mobileNav) {
+      mobileNav.classList.add("sl-mobile-menu-anim");
+      var items = mobileNav.querySelectorAll("a, button");
+      items.forEach(function (item, idx) {
+        item.classList.add("sl-mobile-menu-item");
+        item.style.transitionDelay = (idx * 48) + "ms";
+      });
+      addListener(burger, "click", function () {
+        requestAnimationFrame(function () {
+          var isHidden = mobileNav.classList.contains("hidden") || mobileNav.hasAttribute("hidden");
+          if (!isHidden) mobileNav.classList.add("sl-mobile-menu-open");
+          else mobileNav.classList.remove("sl-mobile-menu-open");
+        });
+      });
+    }
+
+    return { header: header, bar: bar, navLinks: navLinks };
+  }
+
+  function setupMagneticButtons() {
+    if (!isFinePointer() || prefersReducedMotion()) return;
+    var targets = document.querySelectorAll("[data-magnetic], .sl-learn-more");
+    targets.forEach(function (el) {
+      addListener(el, "mousemove", function (e) {
+        var rect = el.getBoundingClientRect();
+        var dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+        var dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+        el.style.transform = "translate3d(" + (dx * 3.5).toFixed(2) + "px, " + (dy * 3.5).toFixed(2) + "px, 0)";
+      });
+      addListener(el, "mouseleave", function () {
+        el.style.transform = "";
+      });
+    });
+  }
+
+  function animateCounter(el) {
+    if (!el || el.dataset.slCountDone) return;
+    el.dataset.slCountDone = "1";
+    var target = parseFloat(el.getAttribute("data-motion-count"));
+    if (isNaN(target)) return;
+    var prefix = el.getAttribute("data-count-prefix") || "";
+    var suffix = el.getAttribute("data-count-suffix") || "";
+    var pad = parseInt(el.getAttribute("data-count-pad") || "0", 10);
+
+    if (prefersReducedMotion()) {
+      var valStr = pad > 0 ? String(Math.round(target)).padStart(pad, "0") : String(target);
+      el.textContent = prefix + valStr + suffix;
+      return;
+    }
+
+    var start = parseFloat(el.getAttribute("data-count-start") || "0");
+    var duration = 950;
+    var startTime = performance.now();
+
+    function step(now) {
+      var p = Math.min(1, (now - startTime) / duration);
+      // Cubic ease-out
+      var eased = 1 - Math.pow(1 - p, 3);
+      var current = Math.round(start + (target - start) * eased);
+      var str = pad > 0 ? String(current).padStart(pad, "0") : String(current);
+      el.textContent = prefix + str + suffix;
+      if (p < 1) {
+        requestAnimationFrame(step);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function setupChoreography() {
+    var reduced = prefersReducedMotion();
+
+    // 1. Auto-enhance hero headings (first h1) & section h2s if not already tagged
+    var h1 = document.querySelector("main h1");
+    if (h1 && !h1.hasAttribute("data-motion-no-split")) {
+      h1.setAttribute("data-motion-settle", "");
+      splitHeadingChars(h1);
+    }
+
+    var h2s = document.querySelectorAll("main section h2");
+    h2s.forEach(function (h2) {
+      if (!h2.hasAttribute("data-motion-no-split")) {
+        splitHeadingMask(h2);
+      }
+    });
+
+    // 2. Prepare editorial scroll-linked word blocks
+    var wordBlocks = document.querySelectorAll("[data-motion-words]");
+    wordBlocks.forEach(prepareScrollWords);
+
+    // 3. Auto-tag section choreography steps where explicit tags aren't set
+    var sections = document.querySelectorAll("main section");
+    sections.forEach(function (sec, sIdx) {
+      if (sIdx === 0) return; // Hero handled separately
+      if (!sec.hasAttribute("data-motion-section")) {
+        sec.setAttribute("data-motion-section", "");
+      }
+      // Step 1: eyebrows
+      sec.querySelectorAll(".eyebrow-animated, [data-design-text-token='label-mono']").forEach(function (el) {
+        if (!el.hasAttribute("data-motion-step")) el.setAttribute("data-motion-step", "1");
+      });
+      // Step 2: h2
+      sec.querySelectorAll("h2").forEach(function (el) {
+        if (!el.hasAttribute("data-motion-step")) el.setAttribute("data-motion-step", "2");
+      });
+    });
+
+    // 4. Hero immediate choreography (waits for page transition if active)
+    var triggerHero = function () {
+      if (controllers.heroDone) return;
+      controllers.heroDone = true;
+      var hero = document.querySelector("main section");
+      if (hero) {
+        hero.classList.add("is-inview", "is-visible");
+        hero.querySelectorAll("[data-motion-settle], [data-motion-outline], .sl-img-reveal, [data-motion-step]").forEach(function (el) {
+          el.classList.add("is-inview");
+        });
+        hero.querySelectorAll("[data-motion-count]").forEach(animateCounter);
+      }
+    };
+
+    if (window.__slTransitionActive && !reduced) {
+      addListener(window, "sl:transition:revealing", function () {
+        setTimeout(triggerHero, 140);
+      }, { once: true });
+      addListener(window, "sl:transition:complete", triggerHero, { once: true });
+      // Fallback safety
+      setTimeout(triggerHero, 1600);
+    } else {
+      requestAnimationFrame(triggerHero);
+    }
+
+    // 5. IntersectionObserver for sections, images, counters, and ambient pause
+    var revealTargets = document.querySelectorAll("[data-reveal], [data-motion-section], .sl-img-reveal, [data-motion-count], [data-motion-outline], .sl-collection-stage");
+    if ("IntersectionObserver" in window && !reduced) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            var target = entry.target;
+            target.classList.add("is-inview", "is-visible");
+            if (target.classList.contains("sl-collection-stage")) {
+              target.classList.add("is-stage-active");
+            }
+            target.querySelectorAll("[data-motion-settle], [data-motion-outline], .sl-img-reveal, [data-motion-step], .sl-line-draw").forEach(function (child) {
+              child.classList.add("is-inview");
+            });
+            if (target.hasAttribute("data-motion-count")) {
+              animateCounter(target);
+            }
+            target.querySelectorAll("[data-motion-count]").forEach(animateCounter);
+            io.unobserve(target);
+          }
+        });
+      }, { threshold: 0.06, rootMargin: "0px 0px -24px 0px" });
+
+      revealTargets.forEach(function (el, idx) {
+        // Skip first section (hero) since triggerHero handles it
+        if (idx === 0 && el.tagName === "SECTION") return;
+        io.observe(el);
+      });
+      controllers.observers.push(io);
+    } else {
+      revealTargets.forEach(function (el) {
+        el.classList.add("is-inview", "is-visible", "is-stage-active");
+      });
+      document.querySelectorAll("[data-motion-count]").forEach(animateCounter);
+    }
+
+    // 6. Pause offscreen ambient animations for mobile-first performance
+    var ambientHosts = document.querySelectorAll("[data-ambient-host]");
+    if ("IntersectionObserver" in window && ambientHosts.length) {
+      var ambIo = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) entry.target.classList.remove("sl-ambient-paused");
+          else entry.target.classList.add("sl-ambient-paused");
+        });
+      }, { threshold: 0.01 });
+      ambientHosts.forEach(function (h) { ambIo.observe(h); });
+      controllers.observers.push(ambIo);
+    }
+
+    addListener(document, "visibilitychange", function () {
+      ambientHosts.forEach(function (h) {
+        if (document.hidden) h.classList.add("sl-ambient-paused");
+        else h.classList.remove("sl-ambient-paused");
+      });
+    });
+
+    return { wordBlocks: wordBlocks };
+  }
+
+  function setupScrollLoop(navCtx, wordBlocks) {
+    var reduced = prefersReducedMotion();
+    var lastY = window.scrollY || 0;
+    var parallaxEls = reduced ? [] : Array.prototype.slice.call(document.querySelectorAll("[data-parallax]"));
+    var routeSvgPaths = reduced ? [] : Array.prototype.slice.call(document.querySelectorAll("[data-route-progress]"));
+    var sectionTargets = [];
+    if (navCtx && navCtx.navLinks) {
+      navCtx.navLinks.forEach(function (a) {
+        var href = a.getAttribute("href") || "";
+        if (href.charAt(0) === "#" && href.length > 1) {
+          var sec = document.querySelector(href);
+          if (sec) sectionTargets.push({ link: a, sec: sec });
+        }
+      });
+    }
+
+    var dirty = true;
+
+    function update() {
+      controllers.rafId = null;
+      if (!dirty) return;
+      dirty = false;
+
+      var y = window.scrollY || window.pageYOffset || 0;
+      var docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      var progress = Math.max(0, Math.min(1, y / docH));
+      var vh = window.innerHeight || 800;
+
+      // 1. Scroll progress bar & header compact state
+      if (navCtx) {
+        if (navCtx.bar) {
+          navCtx.bar.style.transform = "scaleX(" + progress.toFixed(4) + ")";
+        }
+        if (y > 48) navCtx.header.classList.add("sl-header-scrolled");
+        else navCtx.header.classList.remove("sl-header-scrolled");
+
+        if (y > 140 && y > lastY + 4) {
+          navCtx.header.classList.add("sl-header-compact");
+        } else if (y < lastY - 4 || y < 80) {
+          navCtx.header.classList.remove("sl-header-compact");
+        }
+      }
+      lastY = y;
+
+      // 2. Active section indicator
+      if (sectionTargets.length) {
+        var activeLink = null;
+        for (var i = 0; i < sectionTargets.length; i++) {
+          var rect = sectionTargets[i].sec.getBoundingClientRect();
+          if (rect.top <= vh * 0.42 && rect.bottom >= 80) {
+            activeLink = sectionTargets[i].link;
+          }
+        }
+        sectionTargets.forEach(function (item) {
+          if (item.link === activeLink) item.link.classList.add("sl-nav-active");
+          else item.link.classList.remove("sl-nav-active");
+        });
+      }
+
+      // 3. Word-by-word scroll activation
+      if (!reduced && wordBlocks && wordBlocks.length) {
+        wordBlocks.forEach(function (block) {
+          var rect = block.getBoundingClientRect();
+          if (rect.top > vh || rect.bottom < 0) return;
+          var p = Math.max(0, Math.min(1, (vh * 0.88 - rect.top) / (vh * 0.44)));
+          var words = block.querySelectorAll(".sl-scroll-word");
+          var activeCount = Math.ceil(p * words.length);
+          for (var w = 0; w < words.length; w++) {
+            if (w < activeCount) words[w].classList.add("is-active");
+            else words[w].classList.remove("is-active");
+          }
+        });
+      }
+
+      // 4. Restrained layered parallax
+      if (parallaxEls.length) {
+        parallaxEls.forEach(function (el) {
+          var rect = el.getBoundingClientRect();
+          if (rect.bottom < -60 || rect.top > vh + 60) return;
+          var speed = parseFloat(el.getAttribute("data-parallax")) || 12;
+          var center = (rect.top + rect.height / 2 - vh / 2) / vh;
+          var offset = Math.max(-20, Math.min(20, center * speed));
+          el.style.transform = "translate3d(0, " + offset.toFixed(2) + "px, 0)";
+        });
+      }
+
+      // 5. Scroll-driven technical route line drawing (Home Sample Collection)
+      if (routeSvgPaths.length) {
+        routeSvgPaths.forEach(function (path) {
+          var wrap = path.closest("[data-route-container]") || path;
+          var rect = wrap.getBoundingClientRect();
+          var len = parseFloat(path.getAttribute("data-route-len")) || 1000;
+          var p = Math.max(0, Math.min(1, (vh * 0.85 - rect.top) / Math.max(200, rect.height + vh * 0.1)));
+          path.style.strokeDasharray = String(len);
+          path.style.strokeDashoffset = String((len * (1 - p)).toFixed(1));
+        });
+      }
+    }
+
+    function requestTick() {
+      dirty = true;
+      if (controllers.rafId === null) {
+        controllers.rafId = requestAnimationFrame(update);
+      }
+    }
+
+    addListener(window, "scroll", requestTick, { passive: true });
+    addListener(window, "resize", requestTick, { passive: true });
+    requestTick();
+  }
+
+  function init() {
+    if (controllers.initialized) return;
+    controllers.initialized = true;
+    injectStyles();
+    var navCtx = setupNavigationMotion();
+    var choreo = setupChoreography();
+    setupMagneticButtons();
+    setupScrollLoop(navCtx, choreo ? choreo.wordBlocks : []);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+
+  addListener(window, "pageshow", function (e) {
+    if (e.persisted && !controllers.initialized) {
+      init();
+    }
+  });
+
+  addListener(window, "pagehide", cleanupAll);
+})();
+</script>
+<link rel="stylesheet" href="../responsive-fixes.css">
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- GLOBAL STICKY HEADER (Shell Parity) -->
+    <header id="site-header" class="sticky top-0 z-40 bg-surface-container-lowest border-b border-outline transition-colors duration-state-change">
+      <div class="hidden lg:block bg-surface border-b border-outline/80 sl-utility-strip">
+        <div class="max-w-[1440px] mx-auto px-2xl py-xs flex items-center justify-between font-label text-label-mono-sm text-on-surface-variant uppercase">
+          <span>EST. 1996 · KARAD, MAHARASHTRA · GENERAL DIAGNOSTICS PARTNER (ISO 9001:2015)</span>
+          <span>MON–SAT: 08:00 AM – 09:00 PM (SUN CLOSED) · HOME COLLECTION: +91 9423864854</span>
+        </div>
+      </div>
+      <div class="max-w-[1440px] mx-auto px-md sm:px-lg lg:px-2xl py-md flex items-center justify-between gap-xs sm:gap-md">
+        <a href="../homepage/Homepage.html" class="flex items-center gap-sm shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm">
+          <span class="inline-flex items-center justify-center p-xs bg-primary-container/60 border border-primary-deep/15 rounded-sm">
+            <img data-sl-logo src="../favicon.svg" alt="Sai Lab logo" width="36" height="36" style="object-fit:contain;display:block">
+          </span>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface tracking-tight whitespace-nowrap">Sai Lab Diagnostics</span>
+            <span data-design-text-token="label-mono-sm" class="font-label text-label-mono-sm text-primary-deep uppercase whitespace-nowrap">Karad · Maharashtra</span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-md xl:gap-lg">
+          <a href="../homepage/Homepage.html" data-i18n="nav_home" class="whitespace-nowrap font-body text-body-sm text-on-surface-variant hover:text-on-surface pb-xs border-b-2 border-transparent hover:border-outline-strong transition-colors duration-state-change">Home</a>
+          <a href="../tests-and-services/TestsAndServices.html" data-i18n="nav_services" class="whitespace-nowrap font-body text-body-sm text-on-surface-variant hover:text-on-surface pb-xs border-b-2 border-transparent hover:border-outline-strong transition-colors duration-state-change">Tests &amp; Services</a>
+          <a href="../health-packages/HealthPackages.html" data-i18n="nav_packages" class="whitespace-nowrap font-body text-body-sm text-on-surface-variant hover:text-on-surface pb-xs border-b-2 border-transparent hover:border-outline-strong transition-colors duration-state-change">Health Packages</a>
+          <a href="#about-hero" data-i18n="nav_about" aria-current="page" class="whitespace-nowrap font-body text-body-sm text-primary-deep border-b-2 border-primary-deep pb-xs transition-colors duration-state-change">About Us</a>
+          <a href="../quality-standards/QualityStandards.html" data-i18n="nav_quality" class="whitespace-nowrap font-body text-body-sm text-on-surface-variant hover:text-on-surface pb-xs border-b-2 border-transparent hover:border-outline-strong transition-colors duration-state-change">Quality &amp; Standards</a>
+          <a href="../homepage/Homepage.html#contact" data-i18n="nav_contact" class="whitespace-nowrap font-body text-body-sm text-on-surface-variant hover:text-on-surface pb-xs border-b-2 border-transparent hover:border-outline-strong transition-colors duration-state-change">Contact</a>
+        </nav>
+
+        <div class="flex items-center gap-xs sm:gap-sm shrink-0">
+          <a href="../tests-and-services/TestsAndServices.html" aria-label="Search diagnostic tests" class="hidden sm:inline-flex items-center justify-center w-2xl h-2xl bg-surface-container-lowest hover:bg-surface-container text-on-surface rounded-sm border border-outline transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+          </a>
+
+          <div class="inline-flex items-center border border-outline rounded-sm bg-surface p-xs gap-xs" role="group" aria-label="Language selection">
+            <button type="button" id="lang-btn-en" onclick="setLang(&#39;en&#39;)" class="px-sm py-xs rounded-sm font-label text-label-mono-sm bg-primary-deep text-on-primary-deep transition-colors duration-state-change">EN</button>
+            <button type="button" id="lang-btn-mr" onclick="setLang(&#39;mr&#39;)" class="px-sm py-xs rounded-sm font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">मराठी</button>
+            <button type="button" id="lang-btn-hi" onclick="setLang(&#39;hi&#39;)" class="px-sm py-xs rounded-sm font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">हिन्दी</button>
+          </div>
+
+          <a href="tel:+919423864854" class="hidden 2xl:inline-flex items-center justify-center gap-xs bg-surface-container-lowest hover:bg-primary-container active:scale-[0.98] text-primary-deep px-md py-sm rounded-sm border border-outline-strong transition-all duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+            <span data-i18n="cta_call" data-design-text-token="label-lg" class="font-body text-label-lg">Call Laboratory</span>
+          </a>
+
+          <a href="../homepage/Homepage.html#appointment" class="hidden sm:inline-flex items-center justify-center gap-sm bg-primary-deep hover:bg-primary active:scale-[0.98] text-on-primary-deep px-lg py-sm rounded-sm border border-primary-deep transition-all duration-state-change whitespace-nowrap">
+            <span data-i18n="cta_book_nav" data-design-text-token="label-lg" class="font-body text-label-lg">Book Appointment</span>
+          </a>
+
+          <label class="sl-burger lg:hidden" aria-label="Toggle navigation menu">
+            <input type="checkbox" id="mobile-burger-toggle" onchange="toggleMobileMenu(this.checked)">
+            <span></span>
+            <span></span>
+            <span></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- RESPONSIVE MOBILE DRAWER -->
+      <nav id="mobile-nav-drawer" aria-label="Mobile navigation" class="lg:hidden bg-surface-container-lowest border-t border-outline px-lg py-lg flex flex-col gap-sm" hidden>
+        <a href="../homepage/Homepage.html" data-i18n="nav_home" class="font-body text-title-md text-on-surface py-xs">Home</a>
+        <a href="../tests-and-services/TestsAndServices.html" data-i18n="nav_services" class="font-body text-title-md text-on-surface py-xs">Tests &amp; Services</a>
+        <a href="../health-packages/HealthPackages.html" data-i18n="nav_packages" class="font-body text-title-md text-on-surface py-xs">Health Packages</a>
+        <a href="#about-hero" onclick="closeMobileMenu()" data-i18n="nav_about" class="font-body text-title-md text-primary-deep py-xs">About Us</a>
+        <a href="../quality-standards/QualityStandards.html" data-i18n="nav_quality" class="font-body text-title-md text-on-surface py-xs">Quality &amp; Standards</a>
+        <a href="../homepage/Homepage.html#contact" data-i18n="nav_contact" class="font-body text-title-md text-on-surface py-xs">Contact</a>
+        <a href="../homepage/Homepage.html#appointment" data-i18n="cta_book_nav" class="mt-xs inline-flex items-center justify-center bg-primary-deep text-on-primary-deep px-lg py-sm rounded-sm font-body text-label-lg">Book Appointment</a>
+      </nav>
+    </header>
+
+    <main id="about-hero" class="flex-1">
+      <!-- HERO -->
+      <section class="border-b border-outline bg-surface-container-lowest">
+        <div class="max-w-[1440px] mx-auto px-lg lg:px-3xl py-3xl grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-end">
+          <div class="lg:col-span-8 flex flex-col gap-sm">
+            <span data-i18n="about_eyebrow" data-design-text-token="label-mono" class="font-label text-label-mono text-primary-deep uppercase eyebrow-animated">ESTABLISHED 1996 · GURUWAR PETH, KARAD</span>
+            <h1 data-i18n="about_title" data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance">Thirty Years of Quiet Precision for Karad Families.</h1>
+            <p data-i18n="about_sub" data-design-text-token="body-lg" class="font-body text-body-md lg:text-body-lg text-on-surface-variant max-w-2xl text-pretty">
+              Founded in 1996 by <strong>Shantanu Suresh Kalekar</strong>, Sai Lab Diagnostics has grown from a neighbourhood blood testing bench in Guruwar Peth into a computerised pathology centre and franchise partner of <strong>General Diagnostics (ISO 9001:2015)</strong>.
+            </p>
+          </div>
+          <div class="lg:col-span-4 flex flex-col gap-xs border-l border-outline pl-lg" data-motion-step="5">
+            <span data-i18n="about_stat_label" class="font-label text-label-mono-sm text-primary-deep uppercase">THREE DECADES IN KARAD</span>
+            <span class="font-display text-headline-lg text-on-surface tabular-nums"><span data-motion-count="1996" data-count-start="1975">1996</span> — <span data-motion-count="2026" data-count-start="2000">2026</span></span>
+            <span data-i18n="about_stat_desc" class="font-body text-body-sm text-on-surface-variant">Generations of patients, local physicians, and families across Karad &amp; Satara district.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- FOUNDER STORY & LAB PHOTO -->
+      <section data-reveal class="border-b border-outline bg-surface">
+        <div class="max-w-[1440px] mx-auto px-lg lg:px-3xl py-4xl grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-3xl items-start">
+          <div class="lg:col-span-5 min-w-0 flex flex-col gap-md" data-motion-step="3">
+            <div class="sl-img-reveal border border-outline rounded-md overflow-hidden bg-surface-container-lowest w-full group relative">
+              <span class="sl-arch-curtain" aria-hidden="true"></span>
+              <img src="images/image_1.png" alt="Shantanu Suresh Kalekar, Founder and Director of Sai Lab Diagnostics in Karad" class="w-full h-auto block transition-transform duration-500 group-hover:scale-[1.02]">
+            </div>
+            <div class="bg-surface-container-lowest border border-outline rounded-md p-lg flex flex-col gap-xs transition-all duration-300 hover:-translate-y-1 hover:border-primary/50">
+              <span data-i18n="founder_role" class="font-label text-label-mono-sm text-primary-deep uppercase">FOUNDER &amp; DIRECTOR</span>
+              <span class="font-headline text-title-lg text-on-surface">Shantanu Suresh Kalekar</span>
+              <p data-i18n="founder_quote" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                &#34;A blood report is never just numbers on paper—it is a family waiting for clarity before a doctor&#39;s appointment. Our job since 1996 has been simple: draw gently, test honestly, and deliver on time.&#34;
+              </p>
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 min-w-0 flex flex-col gap-2xl">
+            <div class="flex flex-col gap-sm">
+              <span data-i18n="history_eyebrow" class="font-label text-label-mono text-primary-deep uppercase">LABORATORY HISTORY</span>
+              <h2 data-i18n="history_title" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">Built on Word-of-Mouth Trust Since 1996</h2>
+              <p data-i18n="history_p1" class="font-body text-body-md text-on-surface-variant text-pretty">
+                When Sai Lab opened in Guruwar Peth in 1996, most routine blood work in Karad still meant long morning queues and hand-written slips. Shantanu Suresh Kalekar built the laboratory around personal accountability: knowing patients by name, double-checking borderline readings before signing out, and ensuring elderly patients never had to climb stairs for a fasting sample.
+              </p>
+              <p data-i18n="history_p2" class="font-body text-body-md text-on-surface-variant text-pretty">
+                Today, as an official franchise partner of <strong>General Diagnostics (ISO 9001:2015)</strong>, Sai Lab pairs that 30-year local commitment with automated computerised analysers, barcoded sample tracking, and same-day reporting—whether you walk into our Guruwar Peth centre or book a home visit.
+              </p>
+            </div>
+
+            <!-- TIMELINE -->
+            <div class="bg-surface-container-lowest border border-outline rounded-md divide-y divide-outline">
+              <div class="p-lg grid grid-cols-12 gap-md items-baseline transition-colors hover:bg-surface/60">
+                <span class="col-span-12 sm:col-span-3 font-label text-label-mono text-primary-deep tabular-nums">1996</span>
+                <div class="col-span-12 sm:col-span-9 flex flex-col gap-xs">
+                  <span data-i18n="tl_1996_t" class="font-headline text-title-md text-on-surface">Founded in Guruwar Peth, Karad</span>
+                  <span data-i18n="tl_1996_d" class="font-body text-body-sm text-on-surface-variant">Started by Shantanu Suresh Kalekar in Guruwar Peth for routine hematology, sugar, urine, and stool pathology.</span>
+                </div>
+              </div>
+              <div class="p-lg grid grid-cols-12 gap-md items-baseline transition-colors hover:bg-surface/60">
+                <span class="col-span-12 sm:col-span-3 font-label text-label-mono text-primary-deep tabular-nums">2006</span>
+                <div class="col-span-12 sm:col-span-9 flex flex-col gap-xs">
+                  <span data-i18n="tl_2006_t" class="font-headline text-title-md text-on-surface">Computerised Pathology &amp; Biochemistry</span>
+                  <span data-i18n="tl_2006_d" class="font-body text-body-sm text-on-surface-variant">Upgraded to automated cell counters and clinical chemistry analysers for Lipid, Kidney, Liver, and Iron profiles.</span>
+                </div>
+              </div>
+              <div class="p-lg grid grid-cols-12 gap-md items-baseline transition-colors hover:bg-surface/60">
+                <span class="col-span-12 sm:col-span-3 font-label text-label-mono text-primary-deep tabular-nums">2016</span>
+                <div class="col-span-12 sm:col-span-9 flex flex-col gap-xs">
+                  <span data-i18n="tl_2016_t" class="font-headline text-title-md text-on-surface">Karad Home Sample Collection &amp; Direct Delivery</span>
+                  <span data-i18n="tl_2016_d" class="font-body text-body-sm text-on-surface-variant">Launched morning home visits across Karad with printed report home delivery, postal dispatch, and WhatsApp copies.</span>
+                </div>
+              </div>
+              <div class="p-lg grid grid-cols-12 gap-md items-baseline transition-colors hover:bg-surface/60">
+                <span class="col-span-12 sm:col-span-3 font-label text-label-mono text-primary-deep tabular-nums">2026</span>
+                <div class="col-span-12 sm:col-span-9 flex flex-col gap-xs">
+                  <span data-i18n="tl_2026_t" class="font-headline text-title-md text-on-surface">30 Years · General Diagnostics (ISO 9001:2015) Partner</span>
+                  <span data-i18n="tl_2026_d" class="font-body text-body-sm text-on-surface-variant">Full-spectrum routine, thyroid (T3 T4 TSH), allergy, and preventive checkup packages under ISO-certified protocols.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- KARAD COMMUNITY COMMITMENTS -->
+      <section data-reveal class="border-b border-outline bg-surface-container-lowest">
+        <div class="max-w-[1440px] mx-auto px-lg lg:px-3xl py-4xl flex flex-col gap-2xl">
+          <div class="flex flex-col gap-xs max-w-2xl">
+            <span data-i18n="promise_eyebrow" class="font-label text-label-mono text-primary-deep uppercase">OUR PROMISE TO KARAD</span>
+            <h2 data-i18n="promise_title" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">Why Local Doctors &amp; Families Trust Sai Lab</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-xl items-stretch">
+            <article class="bg-surface border border-outline rounded-md p-xl flex flex-col gap-sm h-full transition-all duration-300 hover:-translate-y-1 hover:border-primary/50">
+              <span class="material-symbols-outlined text-headline-md text-primary-deep" aria-hidden="true">home_health</span>
+              <h3 data-i18n="p1_t" class="font-headline text-title-lg text-on-surface">Home Visits Without Extra Hassle</h3>
+              <p data-i18n="p1_d" class="font-body text-body-sm text-on-surface-variant text-pretty">Fasting blood draws at your doorstep from 08:00 AM onwards—ideal for senior citizens, post-surgery recovery, and busy families.</p>
+            </article>
+            <article class="bg-surface border border-outline rounded-md p-xl flex flex-col gap-sm h-full transition-all duration-300 hover:-translate-y-1 hover:border-primary/50">
+              <span class="material-symbols-outlined text-headline-md text-primary-deep" aria-hidden="true">local_shipping</span>
+              <h3 data-i18n="p2_t" class="font-headline text-title-lg text-on-surface">Reports Posted, Delivered, or WhatsApped</h3>
+              <p data-i18n="p2_d" class="font-body text-body-sm text-on-surface-variant text-pretty">Verified printed reports are posted or delivered directly to your home, alongside instant digital copies on WhatsApp (9423864854).</p>
+            </article>
+            <article class="bg-surface border border-outline rounded-md p-xl flex flex-col gap-sm h-full transition-all duration-300 hover:-translate-y-1 hover:border-primary/50">
+              <span class="material-symbols-outlined text-headline-md text-primary-deep" aria-hidden="true">schedule</span>
+              <h3 data-i18n="p3_t" class="font-headline text-title-lg text-on-surface">Consistent Hours Six Days a Week</h3>
+              <p data-i18n="p3_d" class="font-body text-body-sm text-on-surface-variant text-pretty">Open Monday to Saturday, 08:00 AM to 09:00 PM at Pooja Heights, 96, Guruwar Peth, Batane Galli. Closed on Sunday.</p>
+            </article>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-md pt-md">
+            <a href="../quality-standards/QualityStandards.html" class="inline-flex items-center justify-center gap-sm bg-primary-deep hover:bg-primary active:scale-[0.98] text-on-primary-deep px-lg py-md rounded-sm font-body text-label-lg transition-all duration-state-change">
+              <span data-i18n="cta_inspect_qc">Inspect ISO 9001:2015 Quality Standards</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a href="../homepage/Homepage.html#appointment" class="inline-flex items-center justify-center gap-sm bg-surface-container-lowest hover:bg-surface-container active:scale-[0.98] text-on-surface px-lg py-md rounded-sm border border-outline-strong font-body text-label-lg transition-all duration-state-change">
+              <span data-i18n="cta_book_home">Book a Home Collection</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- LIGHT EDITORIAL FOOTER (Shell Parity) -->
+    <footer class="bg-surface-container-lowest border-t border-outline">
+      <div class="max-w-[1440px] mx-auto px-lg lg:px-3xl py-4xl flex flex-col gap-3xl">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-lg pb-2xl border-b border-outline">
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-mono-sm text-primary uppercase">LABORATORY ADDRESS</span>
+            <span class="font-body text-body-sm text-on-surface">Pooja Heights, 96, Guruwar Peth, Batane Galli, Karad, 415110</span>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-mono-sm text-primary uppercase">OPERATING HOURS</span>
+            <span class="font-body text-body-sm text-on-surface">08:00 AM – 09:00 PM (Mon–Sat) · Sunday Closed</span>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-mono-sm text-primary uppercase">HOME COLLECTION DESK</span>
+            <a href="tel:+919423864854" class="font-body text-body-sm text-primary-deep hover:text-primary transition-colors">+91 9423864854 (Call &amp; WhatsApp)</a>
+          </div>
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-mono-sm text-primary uppercase">QUALITY ACCREDITATION</span>
+            <span class="font-body text-body-sm text-on-surface">General Diagnostics Partner (ISO 9001:2015)</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-12 gap-2xl items-start">
+          <div class="col-span-12 lg:col-span-5 flex flex-col gap-md">
+            <span class="font-display text-headline-lg text-on-surface">Sai Lab Diagnostics</span>
+            <span data-i18n="footer_tag" class="font-body text-body-lg text-primary">Clarity Through Science · Est. 1996.</span>
+            <p class="font-body text-body-sm text-on-surface-variant max-w-sm">
+              Founded by Shantanu Suresh Kalekar · 30 years of clinical pathology, home sample collection, and dependable diagnostic reporting in Karad.
+            </p>
+          </div>
+          <div class="col-span-6 sm:col-span-4 lg:col-span-2 flex flex-col gap-sm">
+            <span class="font-label text-label-mono-sm text-primary uppercase">NAVIGATION</span>
+            <a href="../homepage/Homepage.html" data-i18n="nav_home" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Home</a>
+            <a href="../tests-and-services/TestsAndServices.html" data-i18n="nav_services" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Tests &amp; Services</a>
+            <a href="../health-packages/HealthPackages.html" data-i18n="nav_packages" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Health Packages</a>
+            <a href="../individual-test-details/IndividualTestDetails.html" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Test Details Guide</a>
+            <a href="#about-hero" data-i18n="nav_about" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">About Us</a>
+            <a href="../quality-standards/QualityStandards.html" data-i18n="nav_quality" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Quality &amp; Standards</a>
+          </div>
+          <div class="col-span-6 sm:col-span-4 lg:col-span-3 flex flex-col gap-sm">
+            <span class="font-label text-label-mono-sm text-primary uppercase">SERVICES IN KARAD</span>
+            <a href="../homepage/Homepage.html#services" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Blood Test Home Visit</a>
+            <a href="../tests-and-services/TestsAndServices.html" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Computerised Pathology Labs</a>
+            <a href="../tests-and-services/TestsAndServices.html" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Blood Allergy Testing</a>
+            <a href="../health-packages/HealthPackages.html" class="font-body text-body-sm text-on-surface-variant hover:text-on-surface">Preventive Checkups</a>
+          </div>
+          <div class="col-span-12 sm:col-span-4 lg:col-span-2 flex flex-col gap-sm">
+            <span class="font-label text-label-mono-sm text-primary uppercase">CONNECT</span>
+            <a href="https://www.instagram.com/sailabkrd/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-sm bg-surface border border-outline rounded-sm px-md py-xs font-body text-body-sm text-on-surface-variant hover:text-primary-deep hover:border-primary/40 transition-colors">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+              </svg>
+              <span>Instagram</span>
+            </a>
+            <a href="https://www.facebook.com/p/SAI-LAB-KARAD-100081165505405/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-sm bg-surface border border-outline rounded-sm px-md py-xs font-body text-body-sm text-on-surface-variant hover:text-primary-deep hover:border-primary/40 transition-colors">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"></path>
+              </svg>
+              <span>Facebook</span>
+            </a>
+            <a href="https://wa.me/919423864854" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-sm bg-surface border border-outline rounded-sm px-md py-xs font-body text-body-sm text-on-surface-variant hover:text-primary-deep hover:border-primary/40 transition-colors">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
+              <span>WhatsApp Desk</span>
+            </a>
+          </div>
+        </div>
+        <div class="border-t border-outline pt-xl flex flex-col gap-lg">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-md">
+            <p data-i18n="footer_disclaimer" class="font-body text-body-sm text-on-surface-variant max-w-3xl">
+              Medical Disclaimer: Diagnostic test information on this website is for patient education and scheduling only and does not constitute medical advice or diagnosis. Please consult a qualified physician for interpretation of laboratory reports.
+            </p>
+            <span class="font-label text-label-mono-sm text-on-surface-variant whitespace-nowrap shrink-0">© 1996–2026 Sai Lab Diagnostics, Karad</span>
+          </div>
+          <div class="pt-md border-t border-outline/60 flex flex-col sm:flex-row sm:items-center justify-between gap-sm">
+            <span class="font-label text-label-mono-sm text-on-surface-variant uppercase tracking-wider">PRECISION DIAGNOSTIC WEB EXPERIENCE</span>
+            <div class="inline-flex flex-wrap items-center gap-sm bg-surface border border-outline rounded-sm px-md py-xs w-fit">
+              <span class="font-label text-label-mono-sm text-on-surface-variant uppercase">Developed by</span>
+              <a href="https://www.linkedin.com/in/aryan-kalekar-706486288/" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-1 font-headline text-body-sm font-medium text-on-surface hover:text-primary-deep transition-colors duration-state-change">
+                <span>Aryan Kalekar</span>
+                <span class="material-symbols-outlined text-[14px] text-primary opacity-75 group-hover:opacity-100 transition-opacity" aria-hidden="true">arrow_outward</span>
+              </a>
+              <span class="h-3.5 w-[1px] bg-outline-strong/70" aria-hidden="true"></span>
+              <a href="https://wa.me/919860171767?text=Hey%20Aryan!%20Love%20your%20website%20design%20for%20Sai%20Lab%20Diagnostics%20%E2%80%94%20the%20layout%2C%20scientific%20aesthetic%2C%20and%20smooth%20experience%20look%20super%20clean%20and%20professional!" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-label text-label-mono-sm text-primary-deep hover:text-primary tabular-nums transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chat</span>
+                <span>9860171767</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    <div style="padding:12px;text-align:center"><a href="../admin/Admin.html">Admin portal</a></div></footer>
+
+    <!-- Back to Top Button (Uiverse: vinodjangid07/afraid-falcon-17) -->
+    <button id="sl-back-to-top" class="sl-back-to-top" aria-label="Back to Top">
+      <svg class="sl-svg-icon" viewBox="0 0 384 512" aria-hidden="true">
+        <path d="M214.6 41.4c-12.5-12.5-32.8-12.5-45.3 0l-160 160c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L160 141.2V448c0 17.7 14.3 32 32 32s32-14.3 32-32V141.2L329.4 246.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-160-160z"></path>
+      </svg>
+    </button>
+
+  </div>
+
+  <script>
+    var TRANSLATIONS = {
+      en: {
+        nav_home: 'Home', nav_services: 'Tests &amp; Services', nav_packages: 'Health Packages',
+        nav_about: 'About Us', nav_quality: 'Quality &amp; Standards', nav_contact: 'Contact',
+        cta_call: 'Call Laboratory', cta_book_nav: 'Book Appointment',
+        about_eyebrow: 'ESTABLISHED 1996 · GURUWAR PETH, KARAD',
+        about_title: 'Thirty Years of Quiet Precision for Karad Families.',
+        about_sub: 'Founded in 1996 by <strong>Shantanu Suresh Kalekar</strong>, Sai Lab Diagnostics has grown from a neighbourhood blood testing bench in Guruwar Peth into a computerised pathology centre and franchise partner of <strong>General Diagnostics (ISO 9001:2015)</strong>.',
+        about_stat_label: 'THREE DECADES IN KARAD',
+        about_stat_desc: 'Generations of patients, local physicians, and families across Karad &amp; Satara district.',
+        founder_role: 'FOUNDER &amp; DIRECTOR',
+        founder_quote: '"A blood report is never just numbers on paper—it is a family waiting for clarity before a doctor\'s appointment. Our job since 1996 has been simple: draw gently, test honestly, and deliver on time."',
+        history_eyebrow: 'LABORATORY HISTORY',
+        history_title: 'Built on Word-of-Mouth Trust Since 1996',
+        history_p1: 'When Sai Lab opened in Guruwar Peth in 1996, most routine blood work in Karad still meant long morning queues and hand-written slips. Shantanu Suresh Kalekar built the laboratory around personal accountability: knowing patients by name, double-checking borderline readings before signing out, and ensuring elderly patients never had to climb stairs for a fasting sample.',
+        history_p2: 'Today, as an official franchise partner of <strong>General Diagnostics (ISO 9001:2015)</strong>, Sai Lab pairs that 30-year local commitment with automated computerised analysers, barcoded sample tracking, and same-day reporting—whether you walk into our Guruwar Peth centre or book a home visit.',
+        tl_1996_t: 'Founded in Guruwar Peth, Karad',
+        tl_1996_d: 'Started by Shantanu Suresh Kalekar in Guruwar Peth for routine hematology, sugar, urine, and stool pathology.',
+        tl_2006_t: 'Computerised Pathology &amp; Biochemistry',
+        tl_2006_d: 'Upgraded to automated cell counters and clinical chemistry analysers for Lipid, Kidney, Liver, and Iron profiles.',
+        tl_2016_t: 'Karad Home Sample Collection &amp; Direct Delivery',
+        tl_2016_d: 'Launched morning home visits across Karad with printed report home delivery, postal dispatch, and WhatsApp copies.',
+        tl_2026_t: '30 Years · General Diagnostics (ISO 9001:2015) Partner',
+        tl_2026_d: 'Full-spectrum routine, thyroid (T3 T4 TSH), allergy, and preventive checkup packages under ISO-certified protocols.',
+        promise_eyebrow: 'OUR PROMISE TO KARAD',
+        promise_title: 'Why Local Doctors &amp; Families Trust Sai Lab',
+        p1_t: 'Home Visits Without Extra Hassle',
+        p1_d: 'Fasting blood draws at your doorstep from 08:00 AM onwards—ideal for senior citizens, post-surgery recovery, and busy families.',
+        p2_t: 'Reports Posted, Delivered, or WhatsApped',
+        p2_d: 'Verified printed reports are posted or delivered directly to your home, alongside instant digital copies on WhatsApp (9423864854).',
+        p3_t: 'Consistent Hours Six Days a Week',
+        p3_d: 'Open Monday to Saturday, 08:00 AM to 09:00 PM at Pooja Heights, 96, Guruwar Peth, Batane Galli. Closed on Sunday.',
+        cta_inspect_qc: 'Inspect ISO 9001:2015 Quality Standards',
+        cta_book_home: 'Book a Home Collection',
+        footer_tag: 'Clarity Through Science · Est. 1996.',
+        footer_disclaimer: 'Medical Disclaimer: Diagnostic test information on this website is for patient education and scheduling only and does not constitute medical advice or diagnosis. Please consult a qualified physician for interpretation of laboratory reports.'
+      },
+      mr: {
+        nav_home: 'मुख्यपृष्ठ', nav_services: 'चाचण्या व सेवा', nav_packages: 'आरोग्य पॅकेजेस',
+        nav_about: 'आमच्याबद्दल', nav_quality: 'गुणवत्ता मानके', nav_contact: 'संपर्क',
+        cta_call: 'प्रयोगशाळेशी संपर्क', cta_book_nav: 'अपॉइंटमेंट बुक करा',
+        about_eyebrow: 'स्थापना १९९६ · गुरुवार पेठ, कराड',
+        about_title: 'कराडमधील कुटुंबांसाठी ३० वर्षांची अचूक वैद्यकीय सेवा.',
+        about_sub: '१९९६ मध्ये <strong>शंतनू सुरेश काळेकर</strong> यांनी स्थापन केलेली साई लॅब डायग्नोस्टिक्स आता बटाणे मंदिराजवळील एक आधुनिक संगणकीकृत पॅथॉलॉजी सेंटर आणि <strong>जनरल डायग्नोस्टिक्स (ISO 9001:2015)</strong> ची फ्रँचायझी भागीदार आहे.',
+        about_stat_label: 'कराडमधील तीन दशके',
+        about_stat_desc: 'कराड आणि सातारा जिल्ह्यातील रुग्णांच्या आणि डॉक्टरांच्या पिढ्यानपिढ्यांचा विश्वास.',
+        founder_role: 'संस्थापक व संचालक',
+        founder_quote: '"रक्त तपासणीचा अहवाल म्हणजे केवळ कागदावरील आकडे नाहीत—ती डॉक्टरांच्या भेटीपूर्वी कुटुंबाने पाहिलेली स्पष्टता असते. १९९६ पासून आमचे ध्येय सोपे आहे: हळुवार रक्त संकलन, प्रामाणिक तपासणी आणि वेळेवर रिपोर्ट."',
+        history_eyebrow: 'प्रयोगशाळेचा इतिहास',
+        history_title: '१९९६ पासून लोकविश्वासावर उभी प्रयोगशाळा',
+        history_p1: '१९९६ मध्ये गुरुवार पेठेत साई लॅब सुरू झाली तेव्हा सकाळच्या लांब रांगा आणि हाताने लिहिलेले स्लिप्स होते. शंतनू सुरेश काळेकर यांनी वैयक्तिक जबाबदारीवर भर दिला—प्रत्येक रुग्णाची काळजी घेणे आणि ज्येष्ठ नागरिकांसाठी घरपोच सॅम्पल सेवा सुरू करणे.',
+        history_p2: 'आज <strong>जनरल डायग्नोस्टिक्स (ISO 9001:2015)</strong> ची अधिकृत भागीदार म्हणून साई लॅब ३० वर्षांच्या स्थानिक अनुभवासह स्वयंचलित संगणकीकृत उपकरणे, बारकोडेड ट्रॅकिंग आणि त्याच दिवशी रिपोर्ट देते.',
+        tl_1996_t: 'गुरुवार पेठ, कराड येथे स्थापना',
+        tl_1996_d: 'शंतनू सुरेश काळेकर यांनी बटाणे मंदिराजवळ रक्त, साखर, लघवी व स्टूल तपासणीसाठी सुरुवात केली.',
+        tl_2006_t: 'संगणकीकृत पॅथॉलॉजी व बायोकेमिस्ट्री',
+        tl_2006_d: 'लिपिड, किडनी, लिव्हर आणि आयर्न प्रोफाइलसाठी स्वयंचलित सेल काउंटर व केमिस्ट्री अ‍ॅनालायझर कार्यान्वित.',
+        tl_2016_t: 'कराड होम सॅम्पल कलेक्शन व थेट रिपोर्ट वितरण',
+        tl_2016_d: 'सकाळची घरपोच सॅम्पल सेवा, छापील रिपोर्ट घरपोच/पोस्टाने आणि व्हॉट्सअ‍ॅपवर प्रत उपलब्ध.',
+        tl_2026_t: '३० वर्षे · जनरल डायग्नोस्टिक्स (ISO 9001:2015) भागीदार',
+        tl_2026_d: 'ISO-प्रमाणित प्रक्रियेअंतर्गत थायरॉईड (T3 T4 TSH), अ‍ॅलर्जी आणि संपूर्ण आरोग्य पॅकेजेस.',
+        promise_eyebrow: 'कराडला आमचे वचन',
+        promise_title: 'स्थानिक डॉक्टर आणि कुटुंबे साई लॅबवर विश्वास का ठेवतात',
+        p1_t: 'त्रासाशिवाय घरपोच सॅम्पल संकलन',
+        p1_d: 'सकाळी ०८:०० वाजल्यापासून घरच्या घरी उपाशीपोटी रक्त तपासणी—ज्येष्ठ नागरिक आणि कुटुंबांसाठी सोयीस्कर.',
+        p2_t: 'पोस्टाने, घरपोच किंवा व्हॉट्सअ‍ॅपवर रिपोर्ट',
+        p2_d: 'प्रमाणित छापील रिपोर्ट घरपोच किंवा पोस्टाने पाठवले जातात, तसेच व्हॉट्सअ‍ॅपवर (९४२३८६४८५४) त्वरित प्रत मिळते.',
+        p3_t: 'आठवड्याचे सहा दिवस नियमित वेळ',
+        p3_d: 'सोमवार ते शनिवार, सकाळी ०८:०० ते रात्री ०९:०० पर्यंत ९६, गुरुवार पेठ, बटाणे मंदिराजवळ सुरू. रविवार बंद.',
+        cta_inspect_qc: 'ISO 9001:2015 गुणवत्ता मानके पहा',
+        cta_book_home: 'होम कलेक्शन बुक करा',
+        footer_tag: 'विज्ञानातून स्पष्टता · स्थापना १९९६.',
+        footer_disclaimer: 'वैद्यकीय सूचना: या वेबसाइटवरील चाचणी माहिती केवळ रुग्णांच्या माहितीसाठी आहे; ती वैद्यकीय सल्ला किंवा निदान मानली जाऊ नये. कृपया पात्र डॉक्टरांचा सल्ला घ्या.'
+      },
+      hi: {
+        nav_home: 'होम', nav_services: 'टेस्ट व सेवाएं', nav_packages: 'हेल्थ पैकेज',
+        nav_about: 'हमारे बारे में', nav_quality: 'गुणवत्ता मानक', nav_contact: 'संपर्क',
+        cta_call: 'लैब से संपर्क करें', cta_book_nav: 'अपॉइंटमेंट बुक करें',
+        about_eyebrow: 'स्थापना १९९६ · गुरुवार पेठ, कराड',
+        about_title: 'कराड परिवारों के लिए ३० वर्षों की शांत और सटीक सेवा।',
+        about_sub: '१९९६ में <strong>शंतनू सुरेश काळेकर</strong> द्वारा स्थापित साई लैब डायग्नोस्टिक्स अब बटाणे मंदिर के पास एक कंप्यूटरीकृत पैथोलॉजी केंद्र और <strong>जनरल डायग्नोस्टिक्स (ISO 9001:2015)</strong> का फ्रैंचाइज़ी पार्टनर है।',
+        about_stat_label: 'कराड में तीन दशक',
+        about_stat_desc: 'कराड और सतारा जिले के मरीजों, चिकित्सकों और परिवारों का पीढ़ियों का विश्वास।',
+        founder_role: 'संस्थापक व निदेशक',
+        founder_quote: '"ब्लड रिपोर्ट केवल कागज पर लिखे नंबर नहीं हैं—यह डॉक्टर से मिलने से पहले परिवार की स्पष्टता है। १९९६ से हमारा काम सीधा रहा है: विनम्रता से सैंपल लें, ईमानदारी से जांच करें और समय पर रिपोर्ट दें।"',
+        history_eyebrow: 'प्रयोगशाला का इतिहास',
+        history_title: '१९९६ से जन-विश्वास पर बनी प्रयोगशाला',
+        history_p1: '१९९६ में जब गुरुवार पेठ में साई लैब खुली, तब सुबह लंबी कतारें लगती थीं। शंतनू सुरेश काळेकर ने व्यक्तिगत जिम्मेदारी पर लैब बनाई—मरीजों को नाम से जानना और बुजुर्गों के लिए घर पर फास्टिंग सैंपल की सुविधा देना।',
+        history_p2: 'आज <strong>जनरल डायग्नोस्टिक्स (ISO 9001:2015)</strong> के आधिकारिक पार्टनर के रूप में साई लैब ३० वर्षों के स्थानीय अनुभव को स्वचालित कंप्यूटरीकृत मशीनों और बारकोड ट्रैकिंग के साथ जोड़ती है।',
+        tl_1996_t: 'गुरुवार पेठ, कराड में स्थापना',
+        tl_1996_d: 'शंतनू सुरेश काळेकर द्वारा बटाणे मंदिर के पास नियमित रक्त, शुगर, यूरिन और स्टूल जांच के साथ शुरुआत।',
+        tl_2006_t: 'कंप्यूटरीकृत पैथोलॉजी व बायोकेमिस्ट्री',
+        tl_2006_d: 'लिपिड, किडनी, लिवर और आयरन प्रोफाइल के लिए स्वचालित सेल काउंटर और केमिस्ट्री एनालाइजर।',
+        tl_2016_t: 'कराड होम सैंपल कलेक्शन व सीधी डिलीवरी',
+        tl_2016_d: 'कराड भर में सुबह की होम विजिट, प्रिंटेड रिपोर्ट की होम डिलीवरी, डाक और व्हाट्सएप कॉपी।',
+        tl_2026_t: '३० वर्ष · जनरल डायग्नोस्टिक्स (ISO 9001:2015) पार्टनर',
+        tl_2026_d: 'ISO-प्रमाणित प्रोटोकॉल के तहत थायरॉइड (T3 T4 TSH), एलर्जी और प्रिवेंटिव हेल्थ पैकेज।',
+        promise_eyebrow: 'कराड से हमारा वादा',
+        promise_title: 'स्थानीय डॉक्टर और परिवार साई लैब पर भरोसा क्यों करते हैं',
+        p1_t: 'बिना किसी परेशानी के होम विजिट',
+        p1_d: 'सुबह ०८:०० बजे से आपके घर पर फास्टिंग ब्लड सैंपल—वरिष्ठ नागरिकों और परिवारों के लिए उत्तम।',
+        p2_t: 'डाक, होम डिलीवरी या व्हाट्सएप रिपोर्ट',
+        p2_d: 'सत्यापित प्रिंटेड रिपोर्ट घर या डाक से भेजी जाती हैं, साथ ही व्हाट्सएप (९४२३८६४८५४) पर तुरंत कॉपी।',
+        p3_t: 'सप्ताह में छह दिन नियमित समय',
+        p3_d: 'सोमवार से शनिवार, सुबह ०८:०० से रात ०९:०० बजे तक ९६, गुरुवार पेठ, बटाणे मंदिर के पास खुला। रविवार बंद।',
+        cta_inspect_qc: 'ISO 9001:2015 गुणवत्ता मानक देखें',
+        cta_book_home: 'होम कलेक्शन बुक करें',
+        footer_tag: 'विज्ञान से स्पष्टता · स्थापना १९९६.',
+        footer_disclaimer: 'चिकित्सा अस्वीकरण: इस वेबसाइट पर दी गई जानकारी केवल रोगी शिक्षा और बुकिंग के लिए है; यह चिकित्सा सलाह या निदान नहीं है। कृपया योग्य चिकित्सक से परामर्श लें।'
+      }
+    };
+
+    function getSavedLang() {
+      try { var q = new URLSearchParams(window.location.search).get("lang"); if (q && TRANSLATIONS[q]) return q; } catch (e) {}
+      try { var s = sessionStorage.getItem("saiLabLang"); if (s && TRANSLATIONS[s]) return s; } catch (e) {}
+      try { var l = localStorage.getItem("saiLabLang"); if (l && TRANSLATIONS[l]) return l; } catch (e) {}
+      return "en";
+    }
+
+    function updateInternalLinksLang(lang) {
+      document.querySelectorAll('a[href]').forEach(function(a) {
+        var href = a.getAttribute("href");
+        if (!href || href.startsWith("#") || href.startsWith("http") || href.startsWith("tel:") || href.startsWith("mailto:")) return;
+        var parts = href.split("#");
+        var base = parts[0].split("?")[0];
+        var hash = parts[1] ? "#" + parts[1] : "";
+        a.setAttribute("href", base + "?lang=" + encodeURIComponent(lang) + hash);
+      });
+    }
+
+    function setLang(lang) {
+      if (!TRANSLATIONS[lang]) lang = "en";
+      try { sessionStorage.setItem("saiLabLang", lang); } catch (e) {}
+      try { localStorage.setItem("saiLabLang", lang); } catch (e) {}
+      var dict = TRANSLATIONS[lang];
+      document.querySelectorAll("[data-i18n]").forEach(function(el) {
+        var key = el.getAttribute("data-i18n");
+        if (dict[key]) el.innerHTML = dict[key];
+      });
+      ["en", "mr", "hi"].forEach(function(code) {
+        var btn = document.getElementById("lang-btn-" + code);
+        if (!btn) return;
+        btn.className = (code === lang)
+          ? "px-sm py-xs rounded-sm font-label text-label-mono-sm bg-primary-deep text-on-primary-deep transition-colors duration-state-change"
+          : "px-sm py-xs rounded-sm font-body text-body-sm text-on-surface-variant hover:text-on-surface transition-colors duration-state-change";
+      });
+      if (lang === "mr" || lang === "hi") document.body.classList.add("lang-devanagari");
+      else document.body.classList.remove("lang-devanagari");
+      updateInternalLinksLang(lang);
+    }
+
+    function toggleMobileMenu(isOpen) {
+      var drawer = document.getElementById("mobile-nav-drawer");
+      if (drawer) drawer.hidden = !isOpen;
+    }
+
+    function closeMobileMenu() {
+      var cb = document.getElementById("mobile-burger-toggle");
+      if (cb) cb.checked = false;
+      toggleMobileMenu(false);
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      var initialLang = getSavedLang();
+      if (initialLang !== "en") setLang(initialLang);
+      else updateInternalLinksLang("en");
+
+      var revealEls = document.querySelectorAll("[data-reveal]");
+      if ("IntersectionObserver" in window) {
+        var obs = new IntersectionObserver(function(entries) {
+          entries.forEach(function(entry) {
+            if (entry.isIntersecting) { entry.target.classList.add("is-visible"); obs.unobserve(entry.target); }
+          });
+        }, { threshold: 0.08 });
+        revealEls.forEach(function(el) { obs.observe(el); });
+      } else {
+        revealEls.forEach(function(el) { el.classList.add("is-visible"); });
+      }
+
+      initPhysicsScroll();
+
+      var btt = document.getElementById("sl-back-to-top");
+      if (btt) {
+        btt.onclick = function() {
+          if (window.slScrollTo) window.slScrollTo(0);
+          else window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+        window.addEventListener("scroll", function() {
+          if (window.scrollY > 360) btt.classList.add("is-visible");
+          else btt.classList.remove("is-visible");
+        }, { passive: true });
+      }
+    });
+
+    function initPhysicsScroll() {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      var targetY = window.scrollY || window.pageYOffset || 0;
+      var currentY = targetY;
+      var rafId = null;
+      var lastTime = 0;
+      function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+      function step(now) {
+        if (!lastTime) lastTime = now;
+        var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        var ease = 1 - Math.exp(-12.5 * dt);
+        currentY += (targetY - currentY) * ease;
+        if (Math.abs(targetY - currentY) < 0.4) {
+          currentY = targetY;
+          window.scrollTo(0, currentY);
+          rafId = null;
+          lastTime = 0;
+          return;
+        }
+        window.scrollTo(0, currentY);
+        rafId = requestAnimationFrame(step);
+      }
+      window.addEventListener("wheel", function(e) {
+        if (e.ctrlKey || e.metaKey) return;
+        if (e.target && e.target.closest && e.target.closest("select, textarea, [data-no-physics-scroll]")) return;
+        e.preventDefault();
+        var delta = e.deltaMode === 1 ? e.deltaY * 36 : e.deltaY;
+        if (!rafId) { currentY = window.scrollY || window.pageYOffset || 0; targetY = currentY; lastTime = 0; }
+        targetY = Math.max(0, Math.min(maxScroll(), targetY + delta));
+        if (!rafId) rafId = requestAnimationFrame(step);
+      }, { passive: false });
+      window.addEventListener("scroll", function() {
+        if (!rafId) { currentY = window.scrollY || window.pageYOffset || 0; targetY = currentY; }
+      }, { passive: true });
+      window.slScrollTo = function(y) {
+        currentY = window.scrollY || window.pageYOffset || 0;
+        targetY = Math.max(0, Math.min(maxScroll(), y));
+        lastTime = 0;
+        if (!rafId) rafId = requestAnimationFrame(step);
+      };
+    }
+  </script>
+
+
+<script src="../responsive-fixes.js"></script>
+</body></html>

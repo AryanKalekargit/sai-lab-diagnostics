@@ -1,0 +1,1816 @@
+<!DOCTYPE html><html lang="en"><head><style id="sl-cinema-critical">/* Shared cinematic route curtain; critical styles are inlined in every document. */
+@view-transition { navigation: none; }
+html { background:#f8f9f7; }
+#sl-curtain{position:fixed;inset:0;z-index:2147483647;background:#f8f9f7;color:#164c50;display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;pointer-events:auto;touch-action:none;opacity:1;clip-path:inset(0);font-family:Arial,Helvetica,sans-serif;--sl-ease:cubic-bezier(.16,1,.3,1)}
+#sl-curtain *{box-sizing:border-box}
+#sl-curtain .sl-field{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#174e5009 1px,transparent 1px),linear-gradient(90deg,#174e5009 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 0%,transparent 78%)}
+#sl-curtain .sl-meta{position:absolute;font-size:10px;letter-spacing:.16em;line-height:1.6;text-transform:uppercase;color:#42666a;font-weight:500}
+#sl-curtain .sl-tl{top:max(24px,env(safe-area-inset-top));left:max(24px,env(safe-area-inset-left))}
+#sl-curtain .sl-tr{top:max(24px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));text-align:right}
+#sl-curtain .sl-bl{bottom:max(24px,env(safe-area-inset-bottom));left:max(24px,env(safe-area-inset-left))}
+#sl-curtain .sl-br{bottom:max(24px,env(safe-area-inset-bottom));right:max(24px,env(safe-area-inset-right));text-align:right}
+#sl-curtain .sl-center{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;width:min(88vw,520px);gap:14px}
+#sl-curtain .sl-instrument{width:clamp(150px,45vw,280px);height:auto;overflow:visible;display:block;color:#286469}
+#sl-curtain .sl-title{font-family:Georgia,'Times New Roman',serif;font-size:clamp(27px,5vw,49px);font-weight:400;line-height:1.12;letter-spacing:-.035em;margin:0;color:#17494c}
+#sl-curtain .sl-kicker{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#527276;margin:0}
+#sl-curtain .sl-ring{stroke-dasharray:1000;stroke-dashoffset:1000;animation:sl-draw 850ms var(--sl-ease) 90ms forwards}
+#sl-curtain .sl-mark{animation:sl-mark-in 650ms var(--sl-ease) 160ms both}
+#sl-curtain .sl-center{animation:sl-center-in 700ms var(--sl-ease) 100ms both}
+#sl-curtain.sl-enter{animation:sl-cover-in 260ms var(--sl-ease) both}
+#sl-curtain.sl-exit{animation:sl-curtain-out 460ms var(--sl-ease) both}
+@keyframes sl-cover-in{from{opacity:0}to{opacity:1}}
+@keyframes sl-curtain-out{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 100% 0)}}
+@keyframes sl-draw{to{stroke-dashoffset:0}}
+@keyframes sl-mark-in{from{opacity:0}to{opacity:1}}
+@keyframes sl-center-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){#sl-curtain .sl-meta{font-size:8px;letter-spacing:.1em}#sl-curtain .sl-tl,#sl-curtain .sl-bl{left:16px}#sl-curtain .sl-tr,#sl-curtain .sl-br{right:16px}#sl-curtain .sl-center{gap:10px}#sl-curtain .sl-detail{display:none}#sl-curtain .sl-field{background-size:32px 32px}}
+@media(prefers-reduced-motion:reduce){#sl-curtain *,#sl-curtain{animation:none!important;transition:none!important}#sl-curtain .sl-ring{stroke-dashoffset:0}}
+</style><script id="sl-cinema-controller">(function(){'use strict';
+if(window.__slCinema)return;window.__slCinema=true;
+const root=document.documentElement, reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const key='sl-cinema-route-v1', stateKey='slCinemaIndex';
+const icons={
+ home:'<path d="M29 65 60 39l31 26M37 59v32h46V59M52 91V71h16v20M44 53V42h10"/>',
+ tests:'<path d="m48 35 16-9 6 10-16 9zM56 44l13 21M66 58c15 2 19 13 14 22-3 6-9 9-16 9M40 72h27M45 76v13M34 92h53M47 54l-8 5 4 7 8-5z"/>',
+ packages:'<path d="m35 47 25-13 25 13-25 13zM35 58l25 13 25-13M35 69l25 13 25-13M45 43l25 13"/>',
+ about:'<path d="M32 90h56M38 90V50l22-15 22 15v40M49 90V70h22v20M45 55h7v7h-7zM68 55h7v7h-7zM57 48h6v8h-6z"/>',
+ reports:'<path d="M41 31h27l15 15v44H41zM68 31v16h15M49 57h25M49 65h25M49 73h16"/>',
+ contact:'<path d="M34 42h52v36H55l-13 10V78h-8zM44 54h32M44 63h23"/>',
+ quality:'<path d="M60 30 83 39v20c0 15-10 25-23 31-13-6-23-16-23-31V39zM49 59l8 8 15-17"/>'};
+function info(url){let p=new URL(url,location.href).pathname.toLowerCase();if(p.includes('healthpackage')||p.includes('health-packages'))return ['Health Packages','packages'];if(p.includes('individualtest'))return ['Test Details','reports'];if(p.includes('testsandservices')||p.includes('tests-and-services'))return ['Diagnostic Tests','tests'];if(p.includes('aboutus')||p.includes('about-us'))return ['About Laboratory','about'];if(p.includes('quality'))return ['Quality & Standards','quality'];if(p.includes('admin'))return ['Admin Portal','reports'];if(new URL(url,location.href).hash.toLowerCase()==='#contact')return ['Contact','contact'];return ['Home','home'];}
+function get(){try{return JSON.parse(sessionStorage.getItem(key)||'null')}catch(e){return null}}
+function put(v){try{sessionStorage.setItem(key,JSON.stringify(v))}catch(e){}}
+function clear(){try{sessionStorage.removeItem(key)}catch(e){}}
+function index(){return history.state&&Number.isInteger(history.state[stateKey])?history.state[stateKey]:0;}
+function stamp(n){try{history.replaceState({...history.state,[stateKey]:n},'')}catch(e){}}
+const nav=performance.getEntriesByType('navigation')[0];
+let pending=get(), initialDir=pending&&pending.dir||(nav&&nav.type==='back_forward'?'back':'forward');
+if(nav&&nav.type==='back_forward'&&pending&&Number.isInteger(pending.index))initialDir=index()<pending.index?'back':'forward';
+if(!history.state||!Number.isInteger(history.state[stateKey]))stamp(pending&&pending.index!=null?pending.index:0);
+let curtain=null, busy=false, generation=0, watchdog=0, lastTarget='', started=0;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+function mount(url,dir,animate){
+ if(curtain)curtain.remove();
+ const [title,kind]=info(url);const el=document.createElement('div');el.id='sl-curtain';el.setAttribute('role','status');el.setAttribute('aria-label','Opening '+title);el.setAttribute('aria-live','polite');
+ el.innerHTML=`<div class="sl-field"></div><div class="sl-meta sl-tl">SAI LAB<br>DIAGNOSTICS</div><div class="sl-meta sl-tr">ROUTE / ${dir==='back'?'RETURN':'FORWARD'}<br>CALIBRATION</div><div class="sl-center"><p class="sl-kicker">Destination</p><svg class="sl-instrument" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g stroke="currentColor" stroke-width=".55" opacity=".55"><circle class="sl-ring" cx="60" cy="60" r="53" pathLength="1000"/><circle class="sl-ring" cx="60" cy="60" r="46" pathLength="1000" stroke-dasharray="2 3"/><circle cx="60" cy="60" r="36" opacity=".5"/><path d="M60 1v10M60 109v10M1 60h10M109 60h10"/><path class="sl-detail" d="M17 17l8 8m70 70 8 8m0-86-8 8M25 95l-8 8"/></g><g stroke="currentColor" stroke-width=".7" opacity=".65">${ticks()}</g><g class="sl-mark" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" transform="translate(12 12) scale(.8)">${icons[kind]}</g></svg><h2 class="sl-title"></h2></div><div class="sl-meta sl-bl">PRECISION / 01</div><div class="sl-meta sl-br">SAI LAB<br>KARAD</div>`;
+ el.querySelector('.sl-title').textContent=title;if(animate&&!reduce.matches)el.classList.add('sl-enter');root.appendChild(el);curtain=el;started=performance.now();return el;
+}
+function ticks(){let s='';for(let i=0;i<60;i++){let a=i*Math.PI/30, r=i%5===0?48:50;let x=60+Math.cos(a)*r,y=60+Math.sin(a)*r,X=60+Math.cos(a)*52,Y=60+Math.sin(a)*52;s+=`<path d="M${x.toFixed(2)} ${y.toFixed(2)}L${X.toFixed(2)} ${Y.toFixed(2)}"/>`;}return s;}
+function remove(){if(curtain)curtain.remove();curtain=null;busy=false;clearTimeout(watchdog);}
+async function ready(dir,minimum){const g=++generation;busy=true;if(!curtain)mount(location.href,dir,false);const el=curtain;
+ if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));
+ if(document.fonts)await Promise.race([document.fonts.ready,sleep(650)]);
+ await frame();if(g!==generation||curtain!==el)return;
+ if(reduce.matches){clear();remove();return;}
+ await sleep(Math.max(0,minimum-(performance.now()-started)));if(g!==generation||curtain!==el)return;
+ el.classList.remove('sl-enter');el.classList.add('sl-exit');
+ await sleep(480);if(g===generation&&curtain===el){clear();remove();}
+}
+// On a fresh document, cover before body paint when arriving from a route.
+if(pending || (nav&&nav.type==='back_forward')){mount(location.href,initialDir,false);ready(initialDir,780);}
+// Preserve a covered page in the back/forward cache, never a stale screenshot.
+window.addEventListener('pagehide',()=>{++generation;busy=false;if(!curtain)mount(location.href,'back',false);if(curtain){curtain.classList.remove('sl-exit','sl-enter');}});
+window.addEventListener('pageshow',e=>{if(e.persisted){const p=get();let dir=p&&Number.isInteger(p.index)&&index()>p.index?'forward':'back';mount(location.href,dir,true);ready(dir,780);}});
+if(window.navigation)window.navigation.addEventListener('navigate',e=>{if(e.navigationType==='traverse'&&!e.destination.sameDocument){put({dir:'back',index:index()});if(!curtain)mount(location.href,'back',false);}});
+window.addEventListener('popstate',()=>{if(curtain&&!busy&&document.visibilityState==='visible')ready('back',500);});
+document.addEventListener('click',async e=>{
+ const a=e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.hasAttribute('download')||(a.target&&a.target!=='_self'))return;
+ let u;try{u=new URL(a.href,location.href)}catch(_){return;}
+ if(u.origin!==location.origin||!/^https?:$/.test(u.protocol)||u.pathname===location.pathname&&u.search===location.search||(!u.pathname.endsWith('.html')&&!u.pathname.endsWith('/')))return;
+ e.preventDefault();if(busy)return;busy=true;lastTarget=u.href;const g=++generation;const n=index()+1;put({dir:'forward',index:n});mount(u.href,'forward',true);
+ // Hold an opaque cover before changing documents. Browser history remains native.
+ if(!reduce.matches)await sleep(250);if(g!==generation)return;
+ try{location.assign(u.href)}catch(err){clear();remove();return;}
+ watchdog=setTimeout(()=>{if(busy&&location.href!==lastTarget){clear();remove();}},12000);
+},true);
+// Recovery for interrupted navigations and a restored document with no pending route.
+window.addEventListener('pageshow',e=>{if(!e.persisted&&!pending&&curtain)remove();});
+})();</script>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml"><link rel="alternate icon" href="../favicon.ico"><link rel="stylesheet" href="../experience.css"><script defer src="../experience.js"></script><script defer src="../branding.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Portal (/admin) — Sai Lab Diagnostics | Karad</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#087F83',
+        'on-primary': '#FFFFFF',
+        'primary-deep': '#07595E',
+        'on-primary-deep': '#FFFFFF',
+        'primary-container': '#DDF1EF',
+        'on-primary-container': '#07595E',
+        'secondary': '#526465',
+        'on-secondary': '#FFFFFF',
+        'surface': '#F8F9F7',
+        'on-surface': '#142A2C',
+        'surface-variant': '#EEF3F1',
+        'on-surface-variant': '#526465',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container': '#EEF3F1',
+        'surface-container-high': '#E4ECE9',
+        'outline': '#D9E2DF',
+        'outline-strong': '#B8C7C3',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        '4xl': '64px',
+        '5xl': '96px',
+        '6xl': '128px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['84px', { lineHeight: '88px', letterSpacing: '-2.5px', fontWeight: '500' }],
+        'display-xl-mobile': ['44px', { lineHeight: '48px', letterSpacing: '-1.2px', fontWeight: '500' }],
+        'display-lg': ['56px', { lineHeight: '62px', letterSpacing: '-1.5px', fontWeight: '500' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.8px', fontWeight: '500' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '500' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '500' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '500' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-mono': ['12px', { lineHeight: '16px', letterSpacing: '1.4px', fontWeight: '600' }],
+        'label-mono-sm': ['11px', { lineHeight: '14px', letterSpacing: '1.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'panel-reveal': '300ms',
+        'hero-entrance': '700ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-reveal': '0ms',
+        'hero-entrance': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'panel-reveal': 'cubic-bezier(0.2, 0, 0, 1)',
+        'hero-entrance': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    html, body { scrollbar-width: none; -ms-overflow-style: none; }
+    html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  
+  <script>(function () {
+  "use strict";
+
+  var STYLE_ID = "sl-motion-styles";
+  var EASE_PRIMARY = "cubic-bezier(0.16, 1, 0.3, 1)";
+  var EASE_SECONDARY = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+  var controllers = {
+    observers: [],
+    listeners: [],
+    rafId: null,
+    heroDone: false,
+    initialized: false
+  };
+
+  function prefersReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function isFinePointer() {
+    try {
+      return window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function addListener(target, type, fn, opts) {
+    if (!target || !target.addEventListener) return;
+    target.addEventListener(type, fn, opts);
+    controllers.listeners.push({ target: target, type: type, fn: fn, opts: opts });
+  }
+
+  function cleanupAll() {
+    while (controllers.observers.length) {
+      try {
+        controllers.observers.pop().disconnect();
+      } catch (e) {}
+    }
+    while (controllers.listeners.length) {
+      var item = controllers.listeners.pop();
+      try {
+        item.target.removeEventListener(item.type, item.fn, item.opts);
+      } catch (e) {}
+    }
+    if (controllers.rafId !== null) {
+      cancelAnimationFrame(controllers.rafId);
+      controllers.rafId = null;
+    }
+    controllers.initialized = false;
+  }
+
+  function injectStyles() {
+    if (document.getElementById(STYLE_ID)) return;
+    var css = [
+      ":root {",
+      "  --sl-ease-primary: " + EASE_PRIMARY + ";",
+      "  --sl-ease-secondary: " + EASE_SECONDARY + ";",
+      "}",
+      /* Scroll progress bar at top of sticky header */
+      ".sl-scroll-progress {",
+      "  position: absolute; top: 0; left: 0; right: 0; height: 2px;",
+      "  background: #087F83; transform-origin: left center;",
+      "  transform: scaleX(0); z-index: 60; pointer-events: none;",
+      "  will-change: transform;",
+      "}",
+      /* Scroll-aware header adaptation */
+      "#site-header {",
+      "  transition: box-shadow 280ms var(--sl-ease-secondary), background-color 280ms var(--sl-ease-secondary), border-color 280ms var(--sl-ease-secondary);",
+      "}",
+      "#site-header.sl-header-scrolled {",
+      "  box-shadow: 0 6px 24px -12px rgba(20, 42, 44, 0.12);",
+      "  border-bottom-color: #B8C7C3;",
+      "}",
+      "#site-header .sl-utility-strip {",
+      "  transition: max-height 320ms var(--sl-ease-primary), opacity 240ms ease, padding 320ms var(--sl-ease-primary);",
+      "  max-height: 48px; overflow: hidden;",
+      "}",
+      "#site-header.sl-header-compact .sl-utility-strip {",
+      "  max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; border-bottom-width: 0;",
+      "}",
+      /* Nav link underline & active indicator */
+      ".sl-nav-link {",
+      "  position: relative; display: inline-flex; align-items: center;",
+      "}",
+      ".sl-nav-link::after {",
+      "  content: ''; position: absolute; left: 0; right: 0; bottom: -4px; height: 1.5px;",
+      "  background: #087F83; transform: scaleX(0); transform-origin: left center;",
+      "  transition: transform 280ms var(--sl-ease-primary);",
+      "}",
+      ".sl-nav-link:hover::after,",
+      ".sl-nav-link.sl-nav-active::after {",
+      "  transform: scaleX(1);",
+      "}",
+      ".sl-nav-link.sl-nav-active {",
+      "  color: #07595E !important;",
+      "}",
+      /* Masked typography reveals */
+      ".sl-mask-line {",
+      "  display: block; overflow: hidden; padding-bottom: 0.16em; margin-bottom: -0.16em;",
+      "}",
+      ".sl-mask-line-inner {",
+      "  display: block;",
+      "  transform: translate3d(0, 108%, 0);",
+      "  opacity: 0;",
+      "  transition: transform 740ms var(--sl-ease-primary), opacity 520ms var(--sl-ease-secondary);",
+      "  will-change: transform, opacity;",
+      "}",
+      ".is-inview .sl-mask-line-inner,",
+      ".sl-mask-line.is-inview .sl-mask-line-inner {",
+      "  transform: translate3d(0, 0, 0); opacity: 1;",
+      "}",
+      /* Selective character-level stagger for hero display headings */
+      ".sl-char-mask {",
+      "  display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.16em; margin-bottom: -0.16em;",
+      "}",
+      ".sl-char-inner {",
+      "  display: inline-block;",
+      "  transform: translate3d(0, 114%, 0);",
+      "  opacity: 0;",
+      "  transition: transform 720ms var(--sl-ease-primary), opacity 480ms ease;",
+      "  will-change: transform, opacity;",
+      "}",
+      ".is-inview .sl-char-inner {",
+      "  transform: translate3d(0, 0, 0); opacity: 1;",
+      "}",
+      /* Subtle letter-spacing settle */
+      "[data-motion-settle] {",
+      "  letter-spacing: 0.02em;",
+      "  transition: letter-spacing 820ms var(--sl-ease-primary);",
+      "}",
+      "[data-motion-settle].is-inview {",
+      "  letter-spacing: -0.02em;",
+      "}",
+      /* Outline-to-solid display transformation */
+      "[data-motion-outline] {",
+      "  -webkit-text-stroke: 1.25px #087F83;",
+      "  color: transparent;",
+      "  transition: color 720ms var(--sl-ease-primary) 200ms, -webkit-text-stroke-color 720ms var(--sl-ease-primary) 200ms;",
+      "}",
+      "[data-motion-outline].is-inview {",
+      "  color: #087F83;",
+      "  -webkit-text-stroke-color: transparent;",
+      "}",
+      /* Scroll-linked word-by-word editorial activation */
+      ".sl-scroll-word {",
+      "  transition: color 180ms ease, opacity 180ms ease;",
+      "  color: rgba(20, 42, 44, 0.34);",
+      "}",
+      ".sl-scroll-word.is-active {",
+      "  color: #142A2C;",
+      "}",
+      ".sl-scroll-word.sl-word-accent.is-active {",
+      "  color: #087F83;",
+      "}",
+      /* Section 5-step choreography */
+      "[data-motion-step] {",
+      "  opacity: 0;",
+      "  transform: translate3d(0, 14px, 0);",
+      "  transition: opacity 540ms var(--sl-ease-secondary), transform 680ms var(--sl-ease-primary);",
+      "  will-change: opacity, transform;",
+      "}",
+      "[data-motion-step='1'] { transition-delay: 0ms; }",
+      "[data-motion-step='2'] { transition-delay: 65ms; }",
+      "[data-motion-step='3'] { transition-delay: 130ms; }",
+      "[data-motion-step='4'] { transition-delay: 195ms; }",
+      "[data-motion-step='5'] { transition-delay: 260ms; }",
+      ".is-inview [data-motion-step],",
+      "[data-motion-step].is-inview {",
+      "  opacity: 1; transform: translate3d(0, 0, 0);",
+      "}",
+      /* Image mask reveals + 1.08 -> 1.0 scale + architectural lead block */
+      ".sl-img-reveal {",
+      "  position: relative; overflow: hidden;",
+      "  clip-path: inset(0 0 100% 0);",
+      "  transition: clip-path 920ms var(--sl-ease-primary);",
+      "  will-change: clip-path;",
+      "}",
+      ".sl-img-reveal img {",
+      "  transform: scale(1.08);",
+      "  transition: transform 1020ms var(--sl-ease-primary);",
+      "  will-change: transform;",
+      "}",
+      ".sl-img-reveal.is-inview,",
+      ".is-inview .sl-img-reveal {",
+      "  clip-path: inset(0 0 0% 0);",
+      "}",
+      ".sl-img-reveal.is-inview img,",
+      ".is-inview .sl-img-reveal img {",
+      "  transform: scale(1);",
+      "}",
+      ".sl-arch-curtain {",
+      "  position: absolute; inset: 0; z-index: 3; pointer-events: none;",
+      "  background: #DDF1EF; border-left: 2px solid #087F83;",
+      "  transform: scaleX(1); transform-origin: right center;",
+      "  transition: transform 780ms var(--sl-ease-primary) 120ms;",
+      "}",
+      ".sl-img-reveal.is-inview .sl-arch-curtain,",
+      ".is-inview .sl-img-reveal .sl-arch-curtain {",
+      "  transform: scaleX(0);",
+      "}",
+      /* Technical measurement lines & SVG route drawing */
+      ".sl-line-draw {",
+      "  transform-origin: left center; transform: scaleX(0);",
+      "  transition: transform 850ms var(--sl-ease-primary) 140ms;",
+      "}",
+      ".is-inview .sl-line-draw, .sl-line-draw.is-inview {",
+      "  transform: scaleX(1);",
+      "}",
+      ".sl-svg-draw {",
+      "  transition: stroke-dashoffset 1100ms var(--sl-ease-primary);",
+      "}",
+      /* Home Sample Collection 4-stage sequence */
+      ".sl-collection-stage {",
+      "  opacity: 0.42; transform: translate3d(0, 10px, 0);",
+      "  transition: opacity 520ms var(--sl-ease-secondary), transform 620ms var(--sl-ease-primary), border-color 420ms ease;",
+      "}",
+      ".sl-collection-stage.is-stage-active {",
+      "  opacity: 1; transform: translate3d(0, 0, 0);",
+      "  border-color: rgba(8, 127, 131, 0.48);",
+      "}",
+      ".sl-stage-node {",
+      "  transition: background-color 380ms ease, color 380ms ease, border-color 380ms ease, transform 420ms var(--sl-ease-primary);",
+      "}",
+      ".sl-collection-stage.is-stage-active .sl-stage-node {",
+      "  background-color: #087F83; color: #FFFFFF; border-color: #087F83;",
+      "  transform: scale(1.06);",
+      "}",
+      /* Continuous restrained ambient motion (12-30s cycles, paused offscreen) */
+      "@keyframes slSpinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }",
+      "@keyframes slSpinReverse { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }",
+      "@keyframes slFloatSubtle { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -4px, 0); } }",
+      "@keyframes slScanLine { 0% { transform: translate3d(0, 0, 0); opacity: 0; } 12% { opacity: 0.35; } 88% { opacity: 0.35; } 100% { transform: translate3d(0, 220px, 0); opacity: 0; } }",
+      "@keyframes slGridDrift { 0% { background-position: 0 0; } 100% { background-position: 40px 40px; } }",
+      ".sl-ambient-spin { transform-origin: center; animation: slSpinSlow 26s linear infinite; }",
+      ".sl-ambient-spin-rev { transform-origin: center; animation: slSpinReverse 30s linear infinite; }",
+      ".sl-ambient-float { animation: slFloatSubtle 14s ease-in-out infinite; }",
+      ".sl-ambient-scan { animation: slScanLine 16s var(--sl-ease-secondary) infinite; }",
+      ".sl-ambient-grid { animation: slGridDrift 28s linear infinite; }",
+      ".sl-ambient-paused, .sl-ambient-paused * { animation-play-state: paused !important; }",
+      /* Micro-interactions: buttons, cards, form fields, mobile menu */
+      ".sl-service-card, article.rounded-md {",
+      "  transition: transform 300ms var(--sl-ease-primary), border-color 280ms ease, box-shadow 300ms ease;",
+      "}",
+      "@media (hover: hover) and (pointer: fine) {",
+      "  .sl-service-card:hover { transform: translate3d(0, -3px, 0); }",
+      "}",
+      "input, select, textarea {",
+      "  transition: border-color 220ms ease, box-shadow 220ms ease, background-color 220ms ease;",
+      "}",
+      /* Mobile menu staggered reveal */
+      ".sl-mobile-menu-anim { transition: opacity 280ms var(--sl-ease-primary), transform 340ms var(--sl-ease-primary); }",
+      ".sl-mobile-menu-item {",
+      "  opacity: 0; transform: translate3d(0, 12px, 0);",
+      "  transition: opacity 380ms var(--sl-ease-secondary), transform 440ms var(--sl-ease-primary);",
+      "}",
+      ".sl-mobile-menu-open .sl-mobile-menu-item {",
+      "  opacity: 1; transform: translate3d(0, 0, 0);",
+      "}",
+      /* Reduced motion safety */
+      "@media (prefers-reduced-motion: reduce) {",
+      "  .sl-mask-line-inner, .sl-char-inner, [data-motion-step], .sl-collection-stage, .sl-mobile-menu-item {",
+      "    opacity: 1 !important; transform: none !important; transition: none !important;",
+      "  }",
+      "  .sl-img-reveal { clip-path: none !important; transition: none !important; }",
+      "  .sl-img-reveal img { transform: none !important; transition: none !important; }",
+      "  .sl-arch-curtain { display: none !important; }",
+      "  [data-motion-outline] { color: #087F83 !important; -webkit-text-stroke-color: transparent !important; }",
+      "  [data-motion-settle] { letter-spacing: normal !important; }",
+      "  .sl-scroll-word { color: #142A2C !important; }",
+      "  .sl-scroll-word.sl-word-accent { color: #087F83 !important; }",
+      "  .sl-ambient-spin, .sl-ambient-spin-rev, .sl-ambient-float, .sl-ambient-scan, .sl-ambient-grid { animation: none !important; }",
+      "}"
+    ].join("\n");
+
+    var style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = css;
+    (document.head || document.documentElement).appendChild(style);
+  }
+
+  /* Split a heading into masked lines or selective characters while preserving child spans (like .text-primary) */
+  function splitHeadingChars(el) {
+    if (!el || el.dataset.slSplitDone === "chars") return;
+    if (prefersReducedMotion()) return;
+    el.dataset.slSplitDone = "chars";
+    var idx = 0;
+
+    function processNode(node) {
+      if (node.nodeType === 3) {
+        var text = node.nodeValue || "";
+        var frag = document.createDocumentFragment();
+        var tokens = text.split(/(\s+)/);
+        tokens.forEach(function (tok) {
+          if (!tok) return;
+          if (/^\s+$/.test(tok)) {
+            frag.appendChild(document.createTextNode(tok));
+          } else {
+            var wordWrap = document.createElement("span");
+            wordWrap.style.display = "inline-block";
+            wordWrap.style.whiteSpace = "nowrap";
+            for (var i = 0; i < tok.length; i++) {
+              var mask = document.createElement("span");
+              mask.className = "sl-char-mask";
+              var inner = document.createElement("span");
+              inner.className = "sl-char-inner";
+              inner.style.transitionDelay = (idx * 20) + "ms";
+              inner.textContent = tok[i];
+              mask.appendChild(inner);
+              wordWrap.appendChild(mask);
+              idx++;
+            }
+            frag.appendChild(wordWrap);
+          }
+        });
+        node.parentNode.replaceChild(frag, node);
+      } else if (node.nodeType === 1) {
+        var children = Array.prototype.slice.call(node.childNodes);
+        children.forEach(processNode);
+      }
+    }
+
+    var topChildren = Array.prototype.slice.call(el.childNodes);
+    topChildren.forEach(processNode);
+  }
+
+  function splitHeadingMask(el) {
+    if (!el || el.dataset.slSplitDone) return;
+    if (prefersReducedMotion()) return;
+    el.dataset.slSplitDone = "line";
+    var wrapper = document.createElement("span");
+    wrapper.className = "sl-mask-line";
+    var inner = document.createElement("span");
+    inner.className = "sl-mask-line-inner";
+    while (el.firstChild) {
+      inner.appendChild(el.firstChild);
+    }
+    wrapper.appendChild(inner);
+    el.appendChild(wrapper);
+  }
+
+  function prepareScrollWords(el) {
+    if (!el || el.dataset.slWordsDone) return;
+    el.dataset.slWordsDone = "1";
+
+    function walk(node, isAccent) {
+      if (node.nodeType === 3) {
+        var text = node.nodeValue || "";
+        var parts = text.split(/(\s+)/);
+        var frag = document.createDocumentFragment();
+        parts.forEach(function (part) {
+          if (!part) return;
+          if (/^\s+$/.test(part)) {
+            frag.appendChild(document.createTextNode(part));
+          } else {
+            var span = document.createElement("span");
+            span.className = "sl-scroll-word" + (isAccent ? " sl-word-accent" : "");
+            span.textContent = part;
+            frag.appendChild(span);
+          }
+        });
+        node.parentNode.replaceChild(frag, node);
+      } else if (node.nodeType === 1) {
+        var accent = isAccent || node.classList.contains("text-primary") || node.classList.contains("text-primary-deep");
+        Array.prototype.slice.call(node.childNodes).forEach(function (c) {
+          walk(c, accent);
+        });
+      }
+    }
+
+    Array.prototype.slice.call(el.childNodes).forEach(function (c) {
+      walk(c, false);
+    });
+  }
+
+  function setupNavigationMotion() {
+    var header = document.getElementById("site-header");
+    if (!header) return;
+
+    // Add thin scroll progress bar if not present
+    var bar = header.querySelector(".sl-scroll-progress");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "sl-scroll-progress";
+      bar.setAttribute("aria-hidden", "true");
+      header.insertBefore(bar, header.firstChild);
+    }
+
+    // Mark nav links with .sl-nav-link
+    var navLinks = header.querySelectorAll("nav a[href]");
+    navLinks.forEach(function (a) {
+      a.classList.add("sl-nav-link");
+    });
+
+    // Enhance mobile burger menu choreography if present
+    var burger = header.querySelector(".sl-burger");
+    var mobileNav = document.getElementById("mobile-nav") || document.getElementById("mob-drawer") || document.querySelector("[data-mobile-menu]");
+    if (burger && mobileNav) {
+      mobileNav.classList.add("sl-mobile-menu-anim");
+      var items = mobileNav.querySelectorAll("a, button");
+      items.forEach(function (item, idx) {
+        item.classList.add("sl-mobile-menu-item");
+        item.style.transitionDelay = (idx * 48) + "ms";
+      });
+      addListener(burger, "click", function () {
+        requestAnimationFrame(function () {
+          var isHidden = mobileNav.classList.contains("hidden") || mobileNav.hasAttribute("hidden");
+          if (!isHidden) mobileNav.classList.add("sl-mobile-menu-open");
+          else mobileNav.classList.remove("sl-mobile-menu-open");
+        });
+      });
+    }
+
+    return { header: header, bar: bar, navLinks: navLinks };
+  }
+
+  function setupMagneticButtons() {
+    if (!isFinePointer() || prefersReducedMotion()) return;
+    var targets = document.querySelectorAll("[data-magnetic], .sl-learn-more");
+    targets.forEach(function (el) {
+      addListener(el, "mousemove", function (e) {
+        var rect = el.getBoundingClientRect();
+        var dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+        var dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+        el.style.transform = "translate3d(" + (dx * 3.5).toFixed(2) + "px, " + (dy * 3.5).toFixed(2) + "px, 0)";
+      });
+      addListener(el, "mouseleave", function () {
+        el.style.transform = "";
+      });
+    });
+  }
+
+  function animateCounter(el) {
+    if (!el || el.dataset.slCountDone) return;
+    el.dataset.slCountDone = "1";
+    var target = parseFloat(el.getAttribute("data-motion-count"));
+    if (isNaN(target)) return;
+    var prefix = el.getAttribute("data-count-prefix") || "";
+    var suffix = el.getAttribute("data-count-suffix") || "";
+    var pad = parseInt(el.getAttribute("data-count-pad") || "0", 10);
+
+    if (prefersReducedMotion()) {
+      var valStr = pad > 0 ? String(Math.round(target)).padStart(pad, "0") : String(target);
+      el.textContent = prefix + valStr + suffix;
+      return;
+    }
+
+    var start = parseFloat(el.getAttribute("data-count-start") || "0");
+    var duration = 950;
+    var startTime = performance.now();
+
+    function step(now) {
+      var p = Math.min(1, (now - startTime) / duration);
+      // Cubic ease-out
+      var eased = 1 - Math.pow(1 - p, 3);
+      var current = Math.round(start + (target - start) * eased);
+      var str = pad > 0 ? String(current).padStart(pad, "0") : String(current);
+      el.textContent = prefix + str + suffix;
+      if (p < 1) {
+        requestAnimationFrame(step);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function setupChoreography() {
+    var reduced = prefersReducedMotion();
+
+    // 1. Auto-enhance hero headings (first h1) & section h2s if not already tagged
+    var h1 = document.querySelector("main h1");
+    if (h1 && !h1.hasAttribute("data-motion-no-split")) {
+      h1.setAttribute("data-motion-settle", "");
+      splitHeadingChars(h1);
+    }
+
+    var h2s = document.querySelectorAll("main section h2");
+    h2s.forEach(function (h2) {
+      if (!h2.hasAttribute("data-motion-no-split")) {
+        splitHeadingMask(h2);
+      }
+    });
+
+    // 2. Prepare editorial scroll-linked word blocks
+    var wordBlocks = document.querySelectorAll("[data-motion-words]");
+    wordBlocks.forEach(prepareScrollWords);
+
+    // 3. Auto-tag section choreography steps where explicit tags aren't set
+    var sections = document.querySelectorAll("main section");
+    sections.forEach(function (sec, sIdx) {
+      if (sIdx === 0) return; // Hero handled separately
+      if (!sec.hasAttribute("data-motion-section")) {
+        sec.setAttribute("data-motion-section", "");
+      }
+      // Step 1: eyebrows
+      sec.querySelectorAll(".eyebrow-animated, [data-design-text-token='label-mono']").forEach(function (el) {
+        if (!el.hasAttribute("data-motion-step")) el.setAttribute("data-motion-step", "1");
+      });
+      // Step 2: h2
+      sec.querySelectorAll("h2").forEach(function (el) {
+        if (!el.hasAttribute("data-motion-step")) el.setAttribute("data-motion-step", "2");
+      });
+    });
+
+    // 4. Hero immediate choreography (waits for page transition if active)
+    var triggerHero = function () {
+      if (controllers.heroDone) return;
+      controllers.heroDone = true;
+      var hero = document.querySelector("main section");
+      if (hero) {
+        hero.classList.add("is-inview", "is-visible");
+        hero.querySelectorAll("[data-motion-settle], [data-motion-outline], .sl-img-reveal, [data-motion-step]").forEach(function (el) {
+          el.classList.add("is-inview");
+        });
+        hero.querySelectorAll("[data-motion-count]").forEach(animateCounter);
+      }
+    };
+
+    if (window.__slTransitionActive && !reduced) {
+      addListener(window, "sl:transition:revealing", function () {
+        setTimeout(triggerHero, 140);
+      }, { once: true });
+      addListener(window, "sl:transition:complete", triggerHero, { once: true });
+      // Fallback safety
+      setTimeout(triggerHero, 1600);
+    } else {
+      requestAnimationFrame(triggerHero);
+    }
+
+    // 5. IntersectionObserver for sections, images, counters, and ambient pause
+    var revealTargets = document.querySelectorAll("[data-reveal], [data-motion-section], .sl-img-reveal, [data-motion-count], [data-motion-outline], .sl-collection-stage");
+    if ("IntersectionObserver" in window && !reduced) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            var target = entry.target;
+            target.classList.add("is-inview", "is-visible");
+            if (target.classList.contains("sl-collection-stage")) {
+              target.classList.add("is-stage-active");
+            }
+            target.querySelectorAll("[data-motion-settle], [data-motion-outline], .sl-img-reveal, [data-motion-step], .sl-line-draw").forEach(function (child) {
+              child.classList.add("is-inview");
+            });
+            if (target.hasAttribute("data-motion-count")) {
+              animateCounter(target);
+            }
+            target.querySelectorAll("[data-motion-count]").forEach(animateCounter);
+            io.unobserve(target);
+          }
+        });
+      }, { threshold: 0.06, rootMargin: "0px 0px -24px 0px" });
+
+      revealTargets.forEach(function (el, idx) {
+        // Skip first section (hero) since triggerHero handles it
+        if (idx === 0 && el.tagName === "SECTION") return;
+        io.observe(el);
+      });
+      controllers.observers.push(io);
+    } else {
+      revealTargets.forEach(function (el) {
+        el.classList.add("is-inview", "is-visible", "is-stage-active");
+      });
+      document.querySelectorAll("[data-motion-count]").forEach(animateCounter);
+    }
+
+    // 6. Pause offscreen ambient animations for mobile-first performance
+    var ambientHosts = document.querySelectorAll("[data-ambient-host]");
+    if ("IntersectionObserver" in window && ambientHosts.length) {
+      var ambIo = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) entry.target.classList.remove("sl-ambient-paused");
+          else entry.target.classList.add("sl-ambient-paused");
+        });
+      }, { threshold: 0.01 });
+      ambientHosts.forEach(function (h) { ambIo.observe(h); });
+      controllers.observers.push(ambIo);
+    }
+
+    addListener(document, "visibilitychange", function () {
+      ambientHosts.forEach(function (h) {
+        if (document.hidden) h.classList.add("sl-ambient-paused");
+        else h.classList.remove("sl-ambient-paused");
+      });
+    });
+
+    return { wordBlocks: wordBlocks };
+  }
+
+  function setupScrollLoop(navCtx, wordBlocks) {
+    var reduced = prefersReducedMotion();
+    var lastY = window.scrollY || 0;
+    var parallaxEls = reduced ? [] : Array.prototype.slice.call(document.querySelectorAll("[data-parallax]"));
+    var routeSvgPaths = reduced ? [] : Array.prototype.slice.call(document.querySelectorAll("[data-route-progress]"));
+    var sectionTargets = [];
+    if (navCtx && navCtx.navLinks) {
+      navCtx.navLinks.forEach(function (a) {
+        var href = a.getAttribute("href") || "";
+        if (href.charAt(0) === "#" && href.length > 1) {
+          var sec = document.querySelector(href);
+          if (sec) sectionTargets.push({ link: a, sec: sec });
+        }
+      });
+    }
+
+    var dirty = true;
+
+    function update() {
+      controllers.rafId = null;
+      if (!dirty) return;
+      dirty = false;
+
+      var y = window.scrollY || window.pageYOffset || 0;
+      var docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      var progress = Math.max(0, Math.min(1, y / docH));
+      var vh = window.innerHeight || 800;
+
+      // 1. Scroll progress bar & header compact state
+      if (navCtx) {
+        if (navCtx.bar) {
+          navCtx.bar.style.transform = "scaleX(" + progress.toFixed(4) + ")";
+        }
+        if (y > 48) navCtx.header.classList.add("sl-header-scrolled");
+        else navCtx.header.classList.remove("sl-header-scrolled");
+
+        if (y > 140 && y > lastY + 4) {
+          navCtx.header.classList.add("sl-header-compact");
+        } else if (y < lastY - 4 || y < 80) {
+          navCtx.header.classList.remove("sl-header-compact");
+        }
+      }
+      lastY = y;
+
+      // 2. Active section indicator
+      if (sectionTargets.length) {
+        var activeLink = null;
+        for (var i = 0; i < sectionTargets.length; i++) {
+          var rect = sectionTargets[i].sec.getBoundingClientRect();
+          if (rect.top <= vh * 0.42 && rect.bottom >= 80) {
+            activeLink = sectionTargets[i].link;
+          }
+        }
+        sectionTargets.forEach(function (item) {
+          if (item.link === activeLink) item.link.classList.add("sl-nav-active");
+          else item.link.classList.remove("sl-nav-active");
+        });
+      }
+
+      // 3. Word-by-word scroll activation
+      if (!reduced && wordBlocks && wordBlocks.length) {
+        wordBlocks.forEach(function (block) {
+          var rect = block.getBoundingClientRect();
+          if (rect.top > vh || rect.bottom < 0) return;
+          var p = Math.max(0, Math.min(1, (vh * 0.88 - rect.top) / (vh * 0.44)));
+          var words = block.querySelectorAll(".sl-scroll-word");
+          var activeCount = Math.ceil(p * words.length);
+          for (var w = 0; w < words.length; w++) {
+            if (w < activeCount) words[w].classList.add("is-active");
+            else words[w].classList.remove("is-active");
+          }
+        });
+      }
+
+      // 4. Restrained layered parallax
+      if (parallaxEls.length) {
+        parallaxEls.forEach(function (el) {
+          var rect = el.getBoundingClientRect();
+          if (rect.bottom < -60 || rect.top > vh + 60) return;
+          var speed = parseFloat(el.getAttribute("data-parallax")) || 12;
+          var center = (rect.top + rect.height / 2 - vh / 2) / vh;
+          var offset = Math.max(-20, Math.min(20, center * speed));
+          el.style.transform = "translate3d(0, " + offset.toFixed(2) + "px, 0)";
+        });
+      }
+
+      // 5. Scroll-driven technical route line drawing (Home Sample Collection)
+      if (routeSvgPaths.length) {
+        routeSvgPaths.forEach(function (path) {
+          var wrap = path.closest("[data-route-container]") || path;
+          var rect = wrap.getBoundingClientRect();
+          var len = parseFloat(path.getAttribute("data-route-len")) || 1000;
+          var p = Math.max(0, Math.min(1, (vh * 0.85 - rect.top) / Math.max(200, rect.height + vh * 0.1)));
+          path.style.strokeDasharray = String(len);
+          path.style.strokeDashoffset = String((len * (1 - p)).toFixed(1));
+        });
+      }
+    }
+
+    function requestTick() {
+      dirty = true;
+      if (controllers.rafId === null) {
+        controllers.rafId = requestAnimationFrame(update);
+      }
+    }
+
+    addListener(window, "scroll", requestTick, { passive: true });
+    addListener(window, "resize", requestTick, { passive: true });
+    requestTick();
+  }
+
+  function init() {
+    if (controllers.initialized) return;
+    controllers.initialized = true;
+    injectStyles();
+    var navCtx = setupNavigationMotion();
+    var choreo = setupChoreography();
+    setupMagneticButtons();
+    setupScrollLoop(navCtx, choreo ? choreo.wordBlocks : []);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+
+  addListener(window, "pageshow", function (e) {
+    if (e.persisted && !controllers.initialized) {
+      init();
+    }
+  });
+
+  addListener(window, "pagehide", cleanupAll);
+})();
+</script>
+<link rel="stylesheet" href="../responsive-fixes.css">
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+
+  <!-- PASSWORD GATE (/admin) -->
+  <section id="admin-lock-screen" class="min-h-[1024px] flex flex-col justify-between bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="bg-surface-container-lowest border-b border-outline">
+      <div class="max-w-[1440px] mx-auto px-md sm:px-lg lg:px-2xl py-md flex items-center justify-between gap-md">
+        <a href="../homepage/Homepage.html" class="flex items-center gap-sm shrink-0">
+          <span class="inline-flex items-center justify-center p-xs bg-primary-container/60 border border-primary-deep/15 rounded-sm">
+            <img data-sl-logo src="../favicon.svg" alt="Sai Lab logo" width="36" height="36" style="object-fit:contain;display:block">
+          </span>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-on-surface tracking-tight whitespace-nowrap">Sai Lab Diagnostics</span>
+            <span class="font-label text-label-mono-sm text-primary-deep uppercase whitespace-nowrap">Admin Portal · /admin</span>
+          </div>
+        </a>
+        <a href="../homepage/Homepage.html" class="inline-flex items-center gap-xs bg-surface-container-lowest hover:bg-surface-container text-on-surface px-sm sm:px-md py-sm rounded-sm border border-outline font-body text-body-sm transition-colors duration-state-change min-w-0">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">arrow_back</span>
+          <span class="truncate">Back to Website</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="flex-1 flex items-center justify-center px-lg py-4xl">
+      <div class="w-full max-w-md bg-surface-container-lowest border border-outline rounded-md p-2xl flex flex-col gap-xl">
+        <div class="flex flex-col gap-xs">
+          <div class="inline-flex items-center gap-xs w-fit px-sm py-xs bg-primary-container text-on-primary-container rounded-sm">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">lock</span>
+            <span class="font-label text-label-mono-sm uppercase">RESTRICTED ACCESS · EST. 1996</span>
+          </div>
+          <h1 class="font-display text-headline-lg text-on-surface mt-xs">Laboratory Admin Sign-In</h1>
+          <p class="font-body text-body-md text-on-surface-variant">
+            Manage all diagnostic test tariffs, health packages, department categories, operating hours, and website content from one console.
+          </p>
+        </div>
+
+        <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="flex flex-col gap-lg">
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Security Password</span>
+            <div class="relative flex items-center">
+              <input id="admin-password-input" type="password" autocomplete="current-password" placeholder="Enter laboratory security password" required class="w-full bg-surface text-on-surface placeholder:text-on-surface-variant border border-outline-strong rounded-sm px-lg py-md pr-3xl font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+              <button type="button" onclick="togglePasswordVisibility()" aria-label="Toggle password visibility" class="absolute right-md text-on-surface-variant hover:text-on-surface p-xs">
+                <span id="pw-eye-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <div id="admin-login-error" class="hidden bg-surface border border-error/40 text-error px-md py-sm rounded-sm font-body text-body-sm" role="alert">
+            Incorrect security password. Please verify and try again.
+          </div>
+
+          <button type="submit" class="w-full inline-flex items-center justify-center gap-sm bg-primary-deep hover:bg-primary active:scale-[0.98] text-on-primary-deep px-lg py-md rounded-sm border border-primary-deep font-body text-label-lg transition-all duration-state-change">
+            <span>Unlock Admin Portal</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </button>
+        </form>
+
+        <div class="pt-md border-t border-outline flex items-center justify-between gap-sm font-body text-body-sm text-on-surface-variant">
+          <span>Route: <strong class="text-on-surface">/admin</strong></span>
+          <span>Karad · ISO 9001:2015 Partner</span>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bg-surface-container-lowest border-t border-outline py-lg px-lg flex flex-col sm:flex-row items-center justify-between gap-md">
+      <p class="font-body text-body-sm text-on-surface-variant">© 1996–2026 Sai Lab Diagnostics, Karad · Internal Content &amp; Tariff Management</p>
+      <div class="inline-flex flex-wrap items-center gap-sm bg-surface border border-outline rounded-sm px-md py-xs">
+        <span class="font-label text-label-mono-sm text-on-surface-variant uppercase">Developed by</span>
+        <a href="https://www.linkedin.com/in/aryan-kalekar-706486288/" target="_blank" rel="noopener noreferrer" class="group inline-flex items-center gap-1 font-headline text-body-sm font-medium text-on-surface hover:text-primary-deep transition-colors">
+          <span>Aryan Kalekar</span>
+          <span class="material-symbols-outlined text-[14px] text-primary opacity-75 group-hover:opacity-100" aria-hidden="true">arrow_outward</span>
+        </a>
+        <span class="h-3.5 w-[1px] bg-outline-strong/70" aria-hidden="true"></span>
+        <a href="https://wa.me/919860171767?text=Hey%20Aryan!%20Love%20your%20website%20design%20for%20Sai%20Lab%20Diagnostics%20%E2%80%94%20the%20layout%2C%20scientific%20aesthetic%2C%20and%20smooth%20experience%20look%20super%20clean%20and%20professional!" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-label text-label-mono-sm text-primary-deep hover:text-primary tabular-nums transition-colors">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chat</span>
+          <span>9860171767</span>
+        </a>
+      </div>
+    </footer>
+  </section>
+
+  <!-- UNLOCKED ADMIN CONSOLE -->
+  <div id="admin-dashboard" class="min-h-[1024px] flex flex-col" hidden data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- ADMIN TOP BAR -->
+    <header class="sticky top-0 z-40 bg-surface-container-lowest border-b border-outline">
+      <div class="bg-surface border-b border-outline/80 hidden lg:block">
+        <div class="max-w-[1440px] mx-auto px-2xl py-xs flex items-center justify-between font-label text-label-mono-sm text-on-surface-variant uppercase">
+          <span>SAI LAB DIAGNOSTICS CMS · ROUTE /ADMIN · LIVE LOCALSTORAGE SYNC</span>
+          <span>FOUNDED 1996 BY SHANTANU SURESH KALEKAR · GENERAL DIAGNOSTICS (ISO 9001:2015)</span>
+        </div>
+      </div>
+      <div class="max-w-[1440px] mx-auto px-md sm:px-lg lg:px-2xl py-md flex flex-wrap items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <span class="inline-flex items-center justify-center p-xs bg-primary-container/60 border border-primary-deep/15 rounded-sm">
+            <img data-sl-logo src="../favicon.svg" alt="Sai Lab logo" width="36" height="36" style="object-fit:contain;display:block">
+          </span>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-on-surface tracking-tight whitespace-nowrap">Sai Lab Admin Console</span>
+            <span class="font-label text-label-mono-sm text-primary-deep uppercase whitespace-nowrap">Full Website Management</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-sm">
+          <a href="../homepage/Homepage.html" class="inline-flex items-center gap-xs bg-surface hover:bg-surface-container text-on-surface px-md py-sm rounded-sm border border-outline font-body text-body-sm transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">open_in_new</span>
+            <span>View Live Site</span>
+          </a>
+          <button type="button" onclick="exportCmsJson()" class="inline-flex items-center gap-xs bg-surface hover:bg-surface-container text-on-surface px-md py-sm rounded-sm border border-outline font-body text-body-sm transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+            <span>Export JSON</span>
+          </button>
+          <button type="button" onclick="resetCmsDefaults()" class="inline-flex items-center gap-xs bg-surface hover:bg-surface-container text-on-surface-variant hover:text-error px-md py-sm rounded-sm border border-outline font-body text-body-sm transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">restart_alt</span>
+            <span>Reset Defaults</span>
+          </button>
+          <button type="button" onclick="lockAdminPortal()" class="inline-flex items-center gap-xs bg-primary-deep hover:bg-primary text-on-primary-deep px-md py-sm rounded-sm border border-primary-deep font-body text-label-lg transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+            <span>Lock Portal</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-md sm:px-lg lg:px-2xl py-2xl flex flex-col gap-2xl">
+      <!-- KPI OVERVIEW -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-lg">
+        <div class="bg-surface-container-lowest border border-outline rounded-sm p-lg flex flex-col gap-xs">
+          <span class="font-label text-label-mono-sm text-on-surface-variant uppercase">DIAGNOSTIC TESTS</span>
+          <span id="kpi-tests-count" class="font-display text-headline-lg text-primary-deep tabular-nums">13</span>
+          <span class="font-body text-body-sm text-on-surface-variant">Active in directory</span>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline rounded-sm p-lg flex flex-col gap-xs">
+          <span class="font-label text-label-mono-sm text-on-surface-variant uppercase">HEALTH PACKAGES</span>
+          <span id="kpi-packages-count" class="font-display text-headline-lg text-primary-deep tabular-nums">4</span>
+          <span class="font-body text-body-sm text-on-surface-variant">Preventive panels</span>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline rounded-sm p-lg flex flex-col gap-xs">
+          <span class="font-label text-label-mono-sm text-on-surface-variant uppercase">DEPARTMENTS / TYPES</span>
+          <span id="kpi-depts-count" class="font-display text-headline-lg text-primary-deep tabular-nums">5</span>
+          <span class="font-body text-body-sm text-on-surface-variant">Specialised divisions</span>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline rounded-sm p-lg flex flex-col gap-xs">
+          <span class="font-label text-label-mono-sm text-on-surface-variant uppercase">OPERATING HOURS</span>
+          <span id="kpi-hours-text" class="font-headline text-title-lg text-on-surface">08:00 AM – 09:00 PM</span>
+          <span id="kpi-holiday-text" class="font-body text-body-sm text-on-surface-variant">Mon–Sat · Sunday Closed</span>
+        </div>
+      </section>
+
+      <!-- TAB BAR -->
+      <div class="flex flex-wrap items-center gap-xs border-b border-outline pb-sm" role="tablist" aria-label="Admin sections">
+        <button type="button" role="tab" onclick="switchAdminTab(&#39;tests&#39;)" data-tab="tests" class="admin-tab-btn px-lg py-sm rounded-sm font-body text-label-lg bg-primary-deep text-on-primary-deep whitespace-nowrap">Tests &amp; Rates</button>
+        <button type="button" role="tab" onclick="switchAdminTab(&#39;packages&#39;)" data-tab="packages" class="admin-tab-btn px-lg py-sm rounded-sm font-body text-body-md text-on-surface-variant hover:bg-surface-container whitespace-nowrap">Health Packages &amp; Rates</button>
+        <button type="button" role="tab" onclick="switchAdminTab(&#39;departments&#39;)" data-tab="departments" class="admin-tab-btn px-lg py-sm rounded-sm font-body text-body-md text-on-surface-variant hover:bg-surface-container whitespace-nowrap">Departments &amp; Types</button>
+        <button type="button" role="tab" onclick="switchAdminTab(&#39;labinfo&#39;)" data-tab="labinfo" class="admin-tab-btn px-lg py-sm rounded-sm font-body text-body-md text-on-surface-variant hover:bg-surface-container whitespace-nowrap">Lab Info, Hours &amp; Social</button>
+        <button type="button" role="tab" onclick="switchAdminTab(&#39;content&#39;)" data-tab="content" class="admin-tab-btn px-lg py-sm rounded-sm font-body text-body-md text-on-surface-variant hover:bg-surface-container whitespace-nowrap">Homepage &amp; Quality Copy</button>
+      </div>
+
+      <!-- TAB 1: TESTS & RATES -->
+      <section id="tab-tests" class="admin-panel flex flex-col gap-lg">
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div class="flex flex-wrap items-center gap-sm flex-1 min-w-[260px]">
+            <input id="admin-test-search" type="search" oninput="renderTestsTable()" placeholder="Search test name, sample, or category..." class="w-full sm:w-80 bg-surface-container-lowest border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <select id="admin-test-dept-filter" onchange="renderTestsTable()" class="bg-surface-container-lowest border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <option value="All">All Departments</option>
+              <option value="Hematology">Hematology</option>
+              <option value="Biochemistry">Biochemistry</option>
+              <option value="Hormone Testing">Hormone Testing</option>
+              <option value="Allergy &amp; Immunology">Allergy &amp; Immunology</option>
+              <option value="Pathology">Pathology</option>
+            </select>
+          </div>
+          <button type="button" onclick="openTestModal(-1)" class="inline-flex items-center gap-xs bg-primary-deep hover:bg-primary text-on-primary-deep px-lg py-sm rounded-sm font-body text-label-lg whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span>Add New Test</span>
+          </button>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-outline rounded-sm overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-surface-container border-b border-outline">
+                <th class="px-lg py-md font-label text-label-mono-sm text-on-surface-variant uppercase">Test Name &amp; Guidance</th>
+                <th class="px-lg py-md font-label text-label-mono-sm text-on-surface-variant uppercase">Type / Dept</th>
+                <th class="px-lg py-md font-label text-label-mono-sm text-on-surface-variant uppercase">Sample &amp; Prep</th>
+                <th class="px-lg py-md font-label text-label-mono-sm text-on-surface-variant uppercase">Tariff (₹)</th>
+                <th class="px-lg py-md font-label text-label-mono-sm text-on-surface-variant uppercase text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tests-tbody" class="divide-y divide-outline"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: HEALTH PACKAGES & RATES -->
+      <section id="tab-packages" class="admin-panel flex flex-col gap-lg" hidden>
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div>
+            <h2 class="font-headline text-headline-md text-on-surface">Preventive Health Packages</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">Manage package pricing, parameter counts, and included tests shown on Health Packages.</p>
+          </div>
+          <button type="button" onclick="openPackageModal(-1)" class="inline-flex items-center gap-xs bg-primary-deep hover:bg-primary text-on-primary-deep px-lg py-sm rounded-sm font-body text-label-lg whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span>Add Health Package</span>
+          </button>
+        </div>
+        <div id="admin-packages-grid" class="grid grid-cols-1 md:grid-cols-2 gap-lg"></div>
+      </section>
+
+      <!-- TAB 3: DEPARTMENTS & TYPES -->
+      <section id="tab-departments" class="admin-panel flex flex-col gap-lg" hidden>
+        <div class="flex flex-wrap items-center justify-between gap-md">
+          <div>
+            <h2 class="font-headline text-headline-md text-on-surface">Diagnostic Departments &amp; Investigation Types</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">Configure the diagnostic divisions displayed across the homepage and catalogue filters.</p>
+          </div>
+          <button type="button" onclick="addDepartmentPrompt()" class="inline-flex items-center gap-xs bg-primary-deep hover:bg-primary text-on-primary-deep px-lg py-sm rounded-sm font-body text-label-lg whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span>Add Department</span>
+          </button>
+        </div>
+        <div id="admin-depts-list" class="grid grid-cols-1 md:grid-cols-2 gap-lg"></div>
+      </section>
+
+      <!-- Brand assets: shared publishing requires Vercel Blob configuration -->
+      <section class="bg-surface-container-lowest border border-outline rounded-sm p-xl flex flex-col gap-md" id="sl-brand-admin">
+        <h2 class="font-headline text-headline-md">Website branding</h2>
+        <p>Upload a logo and favicon (PNG, JPEG or WebP, up to 400 KB each). Preview locally or publish to all visitors when shared storage is configured.</p>
+        <label>Website logo <input id="sl-logo-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <img id="sl-logo-preview" src="../favicon.svg" alt="Logo preview" style="width:80px;height:80px;object-fit:contain">
+        <label>Browser favicon <input id="sl-icon-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <img id="sl-icon-preview" src="../favicon.svg" alt="Favicon preview" style="width:40px;height:40px;object-fit:contain">
+        <label>Publishing password <input id="sl-brand-password" type="password" autocomplete="current-password" placeholder="Vercel ADMIN_BRAND_PASSWORD"></label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" id="sl-brand-preview">Preview in this browser</button><button type="button" id="sl-brand-publish">Publish to website</button><button type="button" id="sl-brand-reset">Reset preview</button></div>
+        <p id="sl-brand-status" role="status" aria-live="polite"></p>
+      </section>
+      <!-- TAB 4: LAB INFO, HOURS & SOCIAL -->
+      <section id="tab-labinfo" class="admin-panel bg-surface-container-lowest border border-outline rounded-sm p-xl flex flex-col gap-xl" hidden>
+        <div>
+          <h2 class="font-headline text-headline-md text-on-surface">Laboratory Identity, Hours &amp; Contact</h2>
+          <p class="font-body text-body-sm text-on-surface-variant">Updates apply to the header utility bar, contact blocks, and editorial footer across the site.</p>
+        </div>
+        <form onsubmit="saveLabInfo(event)" class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Laboratory Name</span>
+            <input id="info-name" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Brand Tagline</span>
+            <input id="info-tagline" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Founder Name</span>
+            <input id="info-founder" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Accreditation / Partner</span>
+            <input id="info-partner" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs md:col-span-2">
+            <span class="font-body text-label-lg text-on-surface">Laboratory Address</span>
+            <input id="info-address" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Phone &amp; WhatsApp Number</span>
+            <input id="info-phone" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Opening Hours</span>
+            <input id="info-hours" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Weekly Holiday</span>
+            <input id="info-holiday" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Home Sample Collection USP</span>
+            <input id="info-usp" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Instagram URL</span>
+            <input id="info-instagram" type="url" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Facebook URL</span>
+            <input id="info-facebook" type="url" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <div class="md:col-span-2 flex justify-end pt-md border-t border-outline">
+            <button type="submit" class="inline-flex items-center gap-xs bg-primary-deep hover:bg-primary text-on-primary-deep px-xl py-sm rounded-sm font-body text-label-lg">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+              <span>Save Laboratory Info</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 5: HOMEPAGE & QUALITY COPY -->
+      <section id="tab-content" class="admin-panel bg-surface-container-lowest border border-outline rounded-sm p-xl flex flex-col gap-xl" hidden>
+        <div>
+          <h2 class="font-headline text-headline-md text-on-surface">Homepage Hero &amp; Report Delivery Copy</h2>
+          <p class="font-body text-body-sm text-on-surface-variant">Control the primary hero messaging, trust badge, and report delivery options.</p>
+        </div>
+        <form onsubmit="saveSiteCopy(event)" class="grid grid-cols-1 gap-lg">
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Hero Eyebrow</span>
+            <input id="copy-eyebrow" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Hero Headline</span>
+            <input id="copy-headline" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Hero Subheadline</span>
+            <textarea id="copy-subheadline" rows="3" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md"></textarea>
+          </label>
+          <label class="flex flex-col gap-xs">
+            <span class="font-body text-label-lg text-on-surface">Report Delivery Note</span>
+            <input id="copy-delivery" type="text" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-md">
+          </label>
+          <div class="flex justify-end pt-md border-t border-outline">
+            <button type="submit" class="inline-flex items-center gap-xs bg-primary-deep hover:bg-primary text-on-primary-deep px-xl py-sm rounded-sm font-body text-label-lg">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+              <span>Save Website Copy</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <!-- TEST EDIT / ADD MODAL -->
+  <div id="test-modal" class="fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-lg" hidden>
+    <div class="bg-surface-container-lowest border border-outline rounded-md w-full max-w-2xl max-h-[921px] overflow-y-auto p-xl flex flex-col gap-lg" data-stitch-vh="max-h-[921px]===max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-outline pb-md">
+        <h3 id="test-modal-title" class="font-headline text-headline-md text-on-surface">Edit Diagnostic Test</h3>
+        <button type="button" onclick="closeTestModal()" class="text-on-surface-variant hover:text-on-surface p-xs">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form onsubmit="saveTestForm(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+        <input type="hidden" id="tm-index" value="-1">
+        <label class="flex flex-col gap-xs sm:col-span-2">
+          <span class="font-body text-label-lg text-on-surface">Test Name</span>
+          <input id="tm-name" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-lg text-on-surface">Department / Type</span>
+          <select id="tm-dept" class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+            <option value="Hematology">Hematology</option>
+            <option value="Biochemistry">Biochemistry</option>
+            <option value="Hormone Testing">Hormone Testing</option>
+            <option value="Allergy &amp; Immunology">Allergy &amp; Immunology</option>
+            <option value="Pathology">Pathology</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-lg text-on-surface">Tariff / Rate (e.g. ₹400)</span>
+          <input id="tm-price" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-lg text-on-surface">Sample &amp; Prep</span>
+          <input id="tm-sample" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-lg text-on-surface">Periodic Checkup Tag</span>
+          <input id="tm-periodic" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs sm:col-span-2">
+          <span class="font-body text-label-lg text-on-surface">Clinical Source Reference</span>
+          <input id="tm-source" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs sm:col-span-2">
+          <span class="font-body text-label-lg text-on-surface">How the Test is Done</span>
+          <textarea id="tm-how" rows="2" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm"></textarea>
+        </label>
+        <label class="flex flex-col gap-xs sm:col-span-2">
+          <span class="font-body text-label-lg text-on-surface">What It Shows</span>
+          <textarea id="tm-shows" rows="2" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm"></textarea>
+        </label>
+        <label class="flex flex-col gap-xs sm:col-span-2">
+          <span class="font-body text-label-lg text-on-surface">Day-to-Day Usefulness</span>
+          <textarea id="tm-daily" rows="2" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm"></textarea>
+        </label>
+        <div class="sm:col-span-2 flex justify-end gap-sm pt-md border-t border-outline">
+          <button type="button" onclick="closeTestModal()" class="px-lg py-sm rounded-sm border border-outline font-body text-body-sm">Cancel</button>
+          <button type="submit" class="px-lg py-sm rounded-sm bg-primary-deep hover:bg-primary text-on-primary-deep font-body text-label-lg">Save Test</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PACKAGE EDIT / ADD MODAL -->
+  <div id="pkg-modal" class="fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-lg" hidden>
+    <div class="bg-surface-container-lowest border border-outline rounded-md w-full max-w-xl p-xl flex flex-col gap-lg">
+      <div class="flex items-center justify-between border-b border-outline pb-md">
+        <h3 id="pkg-modal-title" class="font-headline text-headline-md text-on-surface">Edit Health Package</h3>
+        <button type="button" onclick="closePackageModal()" class="text-on-surface-variant hover:text-on-surface p-xs">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form onsubmit="savePackageForm(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+        <input type="hidden" id="pm-index" value="-1">
+        <label class="flex flex-col gap-xs sm:col-span-2">
+          <span class="font-body text-label-lg text-on-surface">Package Name</span>
+          <input id="pm-name" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-lg text-on-surface">Badge / Category</span>
+          <input id="pm-badge" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-lg text-on-surface">Package Rate (e.g. ₹1,450)</span>
+          <input id="pm-price" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-lg text-on-surface">Parameters Count</span>
+          <input id="pm-params" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span class="font-body text-label-lg text-on-surface">Fasting / Prep</span>
+          <input id="pm-prep" type="text" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm">
+        </label>
+        <label class="flex flex-col gap-xs sm:col-span-2">
+          <span class="font-body text-label-lg text-on-surface">Included Tests (comma separated)</span>
+          <textarea id="pm-includes" rows="3" required class="bg-surface border border-outline-strong rounded-sm px-md py-sm font-body text-body-sm"></textarea>
+        </label>
+        <div class="sm:col-span-2 flex justify-end gap-sm pt-md border-t border-outline">
+          <button type="button" onclick="closePackageModal()" class="px-lg py-sm rounded-sm border border-outline font-body text-body-sm">Cancel</button>
+          <button type="submit" class="px-lg py-sm rounded-sm bg-primary-deep hover:bg-primary text-on-primary-deep font-body text-label-lg">Save Package</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="admin-toast" class="fixed bottom-6 right-6 z-50 bg-primary-deep text-on-primary-deep px-lg py-md rounded-sm font-body text-body-sm border border-primary flex items-center gap-sm" hidden>
+    <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+    <span id="admin-toast-msg">Saved to live site storage.</span>
+  </div>
+
+  <script>
+    var ADMIN_PASS = "9423864854";
+    var CMS_STORAGE_KEY = "saiLabCMSData";
+
+    var DEFAULT_CMS_DATA = {
+      labInfo: {
+        name: "Sai Lab Diagnostics",
+        tagline: "Clarity Through Science · Est. 1996.",
+        founder: "Shantanu Suresh Kalekar",
+        partner: "General Diagnostics (ISO 9001:2015)",
+        address: "Pooja Heights, 96, Guruwar Peth, Batane Galli, Karad, 415110",
+        phone: "9423864854",
+        hours: "08:00 AM – 09:00 PM",
+        holiday: "Sunday Closed",
+        usp: "Home Sample Collection across Karad — zero extra visit hassle",
+        instagram: "https://www.instagram.com/sailabkrd/",
+        facebook: "https://www.facebook.com/p/SAI-LAB-KARAD-100081165505405/"
+      },
+      siteCopy: {
+        eyebrow: "EST. 1996 · KARAD, MAHARASHTRA · ISO 9001:2015 PARTNER",
+        headline: "Thirty Years of Diagnostic Clarity in Karad.",
+        subheadline: "Founded by Shantanu Suresh Kalekar and partnered with General Diagnostics (ISO 9001:2015). Computerised blood, stool, urine, hormone, and allergy testing with morning home sample collection across Karad.",
+        delivery: "Reports shared via WhatsApp (9423864854), posted by courier, or delivered directly to your home."
+      },
+      departments: [
+        { name: "Hematology", desc: "Automated 5-part CBC, ESR, Iron Profile, Ferritin, and blood group panels.", active: true },
+        { name: "Biochemistry", desc: "Kidney Profile, Lipid Profile, Liver Function, Blood Sugar, and HbA1c.", active: true },
+        { name: "Hormone Testing", desc: "Thyroid T3, T4, TSH, Vitamin D, and Vitamin B12 assays.", active: true },
+        { name: "Allergy & Immunology", desc: "Blood allergy IgE panels and targeted sensitivity investigations.", active: true },
+        { name: "Pathology", desc: "Computerised blood, stool, and urine routine microscopy and culture.", active: true }
+      ],
+      packages: [
+        { name: "Basic Preventive Health Checkup", badge: "ANNUAL ESSENTIAL", price: "₹950", params: "38 Parameters", prep: "10–12 hrs Fasting", includes: "CBC, Fasting Blood Sugar, Lipid Profile, Kidney Function (Creatinine, Urea), Urine Routine" },
+        { name: "Master Executive Wellness", badge: "MOST POPULAR", price: "₹1,850", params: "64 Parameters", prep: "10–12 hrs Fasting", includes: "CBC, HbA1c, Lipid Profile, Liver Function, Kidney Profile, Thyroid (T3, T4, TSH), Iron Profile, Urine Routine" },
+        { name: "Diabetes & Cardiac Care Panel", badge: "CHRONIC CARE", price: "₹1,250", params: "28 Parameters", prep: "10–12 hrs Fasting", includes: "HbA1c, Fasting & PP Sugar, Lipid Profile, Kidney Profile, Microalbumin" },
+        { name: "Senior Citizen Comprehensive", badge: "HOME VISIT INCLUDED", price: "₹2,200", params: "72 Parameters", prep: "Morning Home Collection", includes: "CBC, HbA1c, Liver, Kidney, Lipid, Thyroid T3 T4 TSH, Vitamin D, Vitamin B12, Iron, Urine & Stool Routine" }
+      ],
+      tests: [
+        { name: "Complete Blood Count (CBC)", dept: "Hematology", sample: "Whole Blood (EDTA) · No fasting", price: "₹350", periodic: "Compulsory Annual Check", source: "ICMR & WHO", how: "Collected in a small EDTA tube from a vein in your arm and analysed on a computerised 5-part cell counter.", shows: "Hemoglobin, red cells, white blood cells, and platelets to spot anemia, infection, or clotting issues.", daily: "Explains ongoing fatigue, weakness, or recurring fever so your doctor can treat the exact cause early." },
+        { name: "Iron Profile (Serum Iron, TIBC & Ferritin)", dept: "Hematology", sample: "Serum (Morning) · 8–10 hr fast", price: "₹800", periodic: "Recommended Annually / When Symptomatic", source: "NIH MedlinePlus", how: "A morning venous blood sample measures circulating iron, binding capacity (TIBC), and stored ferritin.", shows: "Whether your body's iron stores are depleted or overloaded, distinguishing true iron deficiency from other anemias.", daily: "Helps resolve persistent tiredness, hair fall, pale skin, or breathlessness on stairs." },
+        { name: "Kidney Profile (KFT / RFT)", dept: "Biochemistry", sample: "Serum · No fasting required", price: "₹650", periodic: "Compulsory Annual Check", source: "NKF & ICMR", how: "A single blood draw measures serum creatinine, blood urea, uric acid, and electrolytes (sodium, potassium).", shows: "How effectively your kidneys filter waste and maintain fluid and mineral balance.", daily: "Essential for people with high blood pressure, diabetes, or swelling, and prevents silent kidney strain." },
+        { name: "Lipid Profile", dept: "Biochemistry", sample: "Serum · 10–12 hr overnight fast", price: "₹600", periodic: "Compulsory Annual Check", source: "WHO & AHA", how: "A fasting morning blood sample quantifies Total Cholesterol, HDL, LDL, VLDL, and Triglycerides.", shows: "Your balance of protective HDL vs. plaque-forming LDL cholesterol and blood fats.", daily: "Guides everyday diet, exercise, and heart-protection choices long before chest symptoms appear." },
+        { name: "Thyroid Profile (T3, T4, TSH)", dept: "Hormone Testing", sample: "Serum · No fasting required", price: "₹550", periodic: "Recommended Annually", source: "ATA & NIH", how: "An automated chemiluminescence assay measures pituitary TSH alongside T3 and T4 thyroid hormones.", shows: "Whether your thyroid gland is underactive (hypothyroid) or overactive (hyperthyroid).", daily: "Explains unexplained weight changes, cold intolerance, mood shifts, or irregular energy levels." },
+        { name: "Blood Sugar (Fasting & Post-Prandial)", dept: "Biochemistry", sample: "Fluoride Plasma · 8–10 hr fast + 2 hr post meal", price: "₹180", periodic: "Compulsory Annual Check", source: "ICMR & ADA", how: "Two small blood samples—one before breakfast and one two hours after a normal meal.", shows: "How well your body handles glucose overnight and after eating.", daily: "Catches pre-diabetes early so simple meal timing and walking habits can keep sugar normal." },
+        { name: "HbA1c (Glycated Hemoglobin)", dept: "Biochemistry", sample: "Whole Blood (EDTA) · No fasting", price: "₹500", periodic: "Every 3–6 Months (Diabetic) / Annual", source: "ADA & ICMR", how: "A single blood draw measures glucose attached to red blood cells over their 3-month lifespan.", shows: "Your true 90-day average blood sugar—unaffected by what you ate yesterday.", daily: "Tells you and your physician if your diet, walk, or medication plan is actually working." },
+        { name: "Liver Function Test (LFT)", dept: "Biochemistry", sample: "Serum · Morning preferred", price: "₹650", periodic: "Compulsory Annual Check", source: "NIH MedlinePlus", how: "Measures bilirubin, liver enzymes (SGOT, SGPT, ALP), and blood proteins (albumin, globulin).", shows: "Liver cell inflammation, bile flow health, and protein synthesis capacity.", daily: "Protects liver health if you take regular medicines, feel nauseous, or experience indigestion." },
+        { name: "Blood Allergy Panel (Total IgE & Specific)", dept: "Allergy & Immunology", sample: "Serum · No fasting", price: "₹1,400", periodic: "When Symptomatic", source: "NIH MedlinePlus", how: "A single blood sample screens IgE antibody reactions against dust, pollen, or common foods—no skin pricks needed.", shows: "Which specific environmental or food triggers are driving your allergic immune response.", daily: "Helps you avoid exact triggers causing sneezing, skin hives, or sinusitis." },
+        { name: "Urine Routine & Microscopy", dept: "Pathology", sample: "Mid-stream Urine · Morning sample", price: "₹150", periodic: "Compulsory Annual Check", source: "ICMR & NIH", how: "A clean morning urine sample is checked chemically and under a microscope for cells, crystals, and protein.", shows: "Early urinary tract infection, kidney protein leak, or stone-forming crystals.", daily: "Quickly explains burning urination or flank discomfort so treatment starts on time." },
+        { name: "Stool Routine & Occult Blood", dept: "Pathology", sample: "Fresh Stool Container · No fasting", price: "₹200", periodic: "When Symptomatic / Periodic", source: "WHO & NIH", how: "Microscopic and chemical examination of a fresh stool sample in a sterile container.", shows: "Digestive infections, parasites, or hidden microscopic blood loss.", daily: "Resolves recurring stomach cramps, loose motions, or unexplained iron loss." },
+        { name: "Vitamin D (25-OH) & Vitamin B12", dept: "Hormone Testing", sample: "Serum · Morning preferred", price: "₹1,350", periodic: "Recommended Annually", source: "ICMR", how: "Automated immunoassay measuring active Vitamin D and Vitamin B12 levels from one blood draw.", shows: "Deficiencies common in indoor lifestyles or vegetarian diets.", daily: "Addresses bone aches, tingling in hands/feet, and daytime sluggishness." },
+        { name: "ESR (Erythrocyte Sedimentation Rate)", dept: "Hematology", sample: "Whole Blood · No fasting", price: "₹150", periodic: "When Symptomatic", source: "NIH MedlinePlus", how: "Measures how quickly red blood cells settle in a vertical tube over one hour.", shows: "General inflammation levels in the body.", daily: "Helps doctors track recovery from infections or joint stiffness." }
+      ]
+    };
+
+    function loadCmsData() {
+      try {
+        var raw = localStorage.getItem(CMS_STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.tests)) return parsed;
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_CMS_DATA));
+    }
+
+    var cmsData = loadCmsData();
+
+    function saveCmsData(msg) {
+      try { localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(cmsData)); } catch (e) {}
+      updateKpis();
+      showToast(msg || "Saved to live site storage.");
+    }
+
+    function showToast(msg) {
+      var t = document.getElementById("admin-toast");
+      document.getElementById("admin-toast-msg").textContent = msg;
+      t.hidden = false;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(function() { t.hidden = true; }, 2800);
+    }
+
+    function togglePasswordVisibility() {
+      var inp = document.getElementById("admin-password-input");
+      var icon = document.getElementById("pw-eye-icon");
+      if (inp.type === "password") { inp.type = "text"; icon.textContent = "visibility_off"; }
+      else { inp.type = "password"; icon.textContent = "visibility"; }
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      var val = document.getElementById("admin-password-input").value.trim();
+      var err = document.getElementById("admin-login-error");
+      if (val === ADMIN_PASS) {
+        err.classList.add("hidden");
+        try { sessionStorage.setItem("saiLabAdminUnlocked", "1"); } catch (ex) {}
+        unlockDashboard();
+      } else {
+        err.classList.remove("hidden");
+      }
+    }
+
+    function unlockDashboard() {
+      document.getElementById("admin-lock-screen").hidden = true;
+      document.getElementById("admin-dashboard").hidden = false;
+      initAdminConsole();
+    }
+
+    function lockAdminPortal() {
+      try { sessionStorage.removeItem("saiLabAdminUnlocked"); } catch (e) {}
+      document.getElementById("admin-password-input").value = "";
+      document.getElementById("admin-dashboard").hidden = true;
+      document.getElementById("admin-lock-screen").hidden = false;
+    }
+
+    function switchAdminTab(tab) {
+      document.querySelectorAll(".admin-panel").forEach(function(p) { p.hidden = true; });
+      document.getElementById("tab-" + tab).hidden = false;
+      document.querySelectorAll(".admin-tab-btn").forEach(function(b) {
+        var active = b.getAttribute("data-tab") === tab;
+        b.className = active
+          ? "admin-tab-btn px-lg py-sm rounded-sm font-body text-label-lg bg-primary-deep text-on-primary-deep whitespace-nowrap"
+          : "admin-tab-btn px-lg py-sm rounded-sm font-body text-body-md text-on-surface-variant hover:bg-surface-container whitespace-nowrap";
+      });
+    }
+
+    function updateKpis() {
+      document.getElementById("kpi-tests-count").textContent = cmsData.tests.length;
+      document.getElementById("kpi-packages-count").textContent = cmsData.packages.length;
+      document.getElementById("kpi-depts-count").textContent = cmsData.departments.filter(function(d) { return d.active; }).length;
+      document.getElementById("kpi-hours-text").textContent = cmsData.labInfo.hours;
+      document.getElementById("kpi-holiday-text").textContent = "Mon–Sat · " + cmsData.labInfo.holiday;
+    }
+
+    function renderTestsTable() {
+      var q = (document.getElementById("admin-test-search").value || "").toLowerCase().trim();
+      var d = document.getElementById("admin-test-dept-filter").value;
+      var tbody = document.getElementById("admin-tests-tbody");
+      var rows = [];
+      cmsData.tests.forEach(function(t, idx) {
+        if (d !== "All" && t.dept !== d) return;
+        if (q && (t.name + " " + t.dept + " " + t.sample).toLowerCase().indexOf(q) === -1) return;
+        var isVisible = t.active !== false;
+        rows.push(
+          '<tr class="hover:bg-surface transition-colors duration-state-change' + (isVisible ? '' : ' opacity-60') + '">' +
+            '<td class="px-lg py-md"><div class="font-headline text-title-md text-on-surface">' + t.name + '</div><div class="font-body text-body-sm text-on-surface-variant">' + t.periodic + '</div></td>' +
+            '<td class="px-lg py-md whitespace-nowrap"><span class="font-label text-label-mono-sm text-primary-deep uppercase">' + t.dept + '</span></td>' +
+            '<td class="px-lg py-md font-body text-body-sm text-on-surface-variant">' + t.sample + '</td>' +
+            '<td class="px-lg py-md whitespace-nowrap font-headline text-title-md text-primary-deep tabular-nums">' + t.price + '</td>' +
+            '<td class="px-lg py-md text-right whitespace-nowrap">' +
+              '<button type="button" onclick="toggleTestActive(' + idx + ')" class="px-sm py-xs rounded-sm font-label text-label-mono-sm border mr-md ' + (isVisible ? 'bg-primary-container text-on-primary-container border-primary/30' : 'bg-surface text-on-surface-variant border-outline') + '">' + (isVisible ? 'VISIBLE' : 'HIDDEN') + '</button>' +
+              '<button type="button" onclick="openTestModal(' + idx + ')" class="inline-flex items-center gap-xs text-primary-deep hover:text-primary font-body text-label-lg mr-md"><span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>Edit</button>' +
+              '<button type="button" onclick="deleteTest(' + idx + ')" class="inline-flex items-center gap-xs text-on-surface-variant hover:text-error font-body text-body-sm"><span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>Delete</button>' +
+            '</td>' +
+          '</tr>'
+        );
+      });
+      tbody.innerHTML = rows.length ? rows.join("") : '<tr><td colspan="5" class="px-lg py-2xl text-center font-body text-body-md text-on-surface-variant">No tests match your filter.</td></tr>';
+    }
+
+    function toggleTestActive(idx) {
+      cmsData.tests[idx].active = cmsData.tests[idx].active === false ? true : false;
+      renderTestsTable();
+      saveCmsData("Test visibility updated.");
+    }
+
+    function openTestModal(idx) {
+      document.getElementById("tm-index").value = idx;
+      if (idx >= 0) {
+        var t = cmsData.tests[idx];
+        document.getElementById("test-modal-title").textContent = "Edit Diagnostic Test";
+        document.getElementById("tm-name").value = t.name;
+        document.getElementById("tm-dept").value = t.dept;
+        document.getElementById("tm-price").value = t.price;
+        document.getElementById("tm-sample").value = t.sample;
+        document.getElementById("tm-periodic").value = t.periodic;
+        document.getElementById("tm-source").value = t.source;
+        document.getElementById("tm-how").value = t.how;
+        document.getElementById("tm-shows").value = t.shows;
+        document.getElementById("tm-daily").value = t.daily;
+      } else {
+        document.getElementById("test-modal-title").textContent = "Add New Diagnostic Test";
+        ["tm-name","tm-price","tm-sample","tm-periodic","tm-source","tm-how","tm-shows","tm-daily"].forEach(function(id) { document.getElementById(id).value = ""; });
+        document.getElementById("tm-dept").value = "Hematology";
+      }
+      document.getElementById("test-modal").hidden = false;
+    }
+
+    function closeTestModal() { document.getElementById("test-modal").hidden = true; }
+
+    function saveTestForm(e) {
+      e.preventDefault();
+      var idx = parseInt(document.getElementById("tm-index").value, 10);
+      var existingActive = (idx >= 0 && cmsData.tests[idx]) ? (cmsData.tests[idx].active !== false) : true;
+      var obj = {
+        name: document.getElementById("tm-name").value.trim(),
+        dept: document.getElementById("tm-dept").value,
+        price: document.getElementById("tm-price").value.trim(),
+        sample: document.getElementById("tm-sample").value.trim(),
+        periodic: document.getElementById("tm-periodic").value.trim(),
+        source: document.getElementById("tm-source").value.trim(),
+        how: document.getElementById("tm-how").value.trim(),
+        shows: document.getElementById("tm-shows").value.trim(),
+        daily: document.getElementById("tm-daily").value.trim(),
+        active: existingActive
+      };
+      if (idx >= 0) cmsData.tests[idx] = obj;
+      else cmsData.tests.unshift(obj);
+      closeTestModal();
+      renderTestsTable();
+      saveCmsData("Diagnostic test saved.");
+    }
+
+    function deleteTest(idx) {
+      cmsData.tests.splice(idx, 1);
+      renderTestsTable();
+      saveCmsData("Diagnostic test removed.");
+    }
+
+    function renderPackages() {
+      var grid = document.getElementById("admin-packages-grid");
+      grid.innerHTML = cmsData.packages.map(function(p, idx) {
+        var isVisible = p.active !== false;
+        return '<article class="bg-surface-container-lowest border border-outline rounded-sm p-xl flex flex-col justify-between gap-md' + (isVisible ? '' : ' opacity-60') + '">' +
+          '<div class="flex flex-col gap-xs">' +
+            '<div class="flex items-center justify-between gap-sm">' +
+              '<span class="font-label text-label-mono-sm text-primary-deep bg-primary-container px-sm py-xs rounded-sm uppercase">' + p.badge + '</span>' +
+              '<span class="font-headline text-title-lg text-primary-deep tabular-nums">' + p.price + '</span>' +
+            '</div>' +
+            '<h3 class="font-headline text-title-lg text-on-surface mt-xs">' + p.name + '</h3>' +
+            '<span class="font-label text-label-mono-sm text-on-surface-variant">' + p.params + ' · ' + p.prep + '</span>' +
+            '<p class="font-body text-body-sm text-on-surface-variant mt-xs">' + p.includes + '</p>' +
+          '</div>' +
+          '<div class="pt-md border-t border-outline flex items-center justify-between gap-md">' +
+            '<button type="button" onclick="togglePackageActive(' + idx + ')" class="px-sm py-xs rounded-sm font-label text-label-mono-sm border ' + (isVisible ? 'bg-primary-container text-on-primary-container border-primary/30' : 'bg-surface text-on-surface-variant border-outline') + '">' + (isVisible ? 'VISIBLE' : 'HIDDEN') + '</button>' +
+            '<div class="flex items-center gap-md">' +
+              '<button type="button" onclick="openPackageModal(' + idx + ')" class="font-body text-label-lg text-primary-deep hover:text-primary">Edit Package</button>' +
+              '<button type="button" onclick="deletePackage(' + idx + ')" class="font-body text-body-sm text-on-surface-variant hover:text-error">Delete</button>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join("");
+    }
+
+    function togglePackageActive(idx) {
+      cmsData.packages[idx].active = cmsData.packages[idx].active === false ? true : false;
+      renderPackages();
+      saveCmsData("Health package visibility updated.");
+    }
+
+    function openPackageModal(idx) {
+      document.getElementById("pm-index").value = idx;
+      if (idx >= 0) {
+        var p = cmsData.packages[idx];
+        document.getElementById("pkg-modal-title").textContent = "Edit Health Package";
+        document.getElementById("pm-name").value = p.name;
+        document.getElementById("pm-badge").value = p.badge;
+        document.getElementById("pm-price").value = p.price;
+        document.getElementById("pm-params").value = p.params;
+        document.getElementById("pm-prep").value = p.prep;
+        document.getElementById("pm-includes").value = p.includes;
+      } else {
+        document.getElementById("pkg-modal-title").textContent = "Add Health Package";
+        ["pm-name","pm-badge","pm-price","pm-params","pm-prep","pm-includes"].forEach(function(id) { document.getElementById(id).value = ""; });
+      }
+      document.getElementById("pkg-modal").hidden = false;
+    }
+
+    function closePackageModal() { document.getElementById("pkg-modal").hidden = true; }
+
+    function savePackageForm(e) {
+      e.preventDefault();
+      var idx = parseInt(document.getElementById("pm-index").value, 10);
+      var existingActive = (idx >= 0 && cmsData.packages[idx]) ? (cmsData.packages[idx].active !== false) : true;
+      var obj = {
+        name: document.getElementById("pm-name").value.trim(),
+        badge: document.getElementById("pm-badge").value.trim(),
+        price: document.getElementById("pm-price").value.trim(),
+        params: document.getElementById("pm-params").value.trim(),
+        prep: document.getElementById("pm-prep").value.trim(),
+        includes: document.getElementById("pm-includes").value.trim(),
+        active: existingActive
+      };
+      if (idx >= 0) cmsData.packages[idx] = obj;
+      else cmsData.packages.push(obj);
+      closePackageModal();
+      renderPackages();
+      saveCmsData("Health package saved.");
+    }
+
+    function deletePackage(idx) {
+      cmsData.packages.splice(idx, 1);
+      renderPackages();
+      saveCmsData("Health package removed.");
+    }
+
+    function renderDepartments() {
+      var list = document.getElementById("admin-depts-list");
+      list.innerHTML = cmsData.departments.map(function(d, idx) {
+        return '<div class="bg-surface-container-lowest border border-outline rounded-sm p-lg flex items-start justify-between gap-md">' +
+          '<div class="flex flex-col gap-xs">' +
+            '<span class="font-headline text-title-md text-on-surface">' + d.name + '</span>' +
+            '<p class="font-body text-body-sm text-on-surface-variant">' + d.desc + '</p>' +
+          '</div>' +
+          '<button type="button" onclick="toggleDept(' + idx + ')" class="px-md py-xs rounded-sm font-label text-label-mono-sm border ' + (d.active ? 'bg-primary-container text-on-primary-container border-primary/30' : 'bg-surface text-on-surface-variant border-outline') + '">' + (d.active ? 'ACTIVE' : 'HIDDEN') + '</button>' +
+        '</div>';
+      }).join("");
+    }
+
+    function toggleDept(idx) {
+      cmsData.departments[idx].active = !cmsData.departments[idx].active;
+      renderDepartments();
+      saveCmsData("Department visibility updated.");
+    }
+
+    function addDepartmentPrompt() {
+      var name = prompt("Enter new diagnostic department name:");
+      if (!name || !name.trim()) return;
+      var desc = prompt("Short clinical description for " + name.trim() + ":") || "Specialised diagnostic investigations.";
+      cmsData.departments.push({ name: name.trim(), desc: desc.trim(), active: true });
+      renderDepartments();
+      saveCmsData("Department added.");
+    }
+
+    function populateForms() {
+      var l = cmsData.labInfo;
+      document.getElementById("info-name").value = l.name;
+      document.getElementById("info-tagline").value = l.tagline;
+      document.getElementById("info-founder").value = l.founder;
+      document.getElementById("info-partner").value = l.partner;
+      document.getElementById("info-address").value = l.address;
+      document.getElementById("info-phone").value = l.phone;
+      document.getElementById("info-hours").value = l.hours;
+      document.getElementById("info-holiday").value = l.holiday;
+      document.getElementById("info-usp").value = l.usp;
+      document.getElementById("info-instagram").value = l.instagram;
+      document.getElementById("info-facebook").value = l.facebook;
+
+      var c = cmsData.siteCopy;
+      document.getElementById("copy-eyebrow").value = c.eyebrow;
+      document.getElementById("copy-headline").value = c.headline;
+      document.getElementById("copy-subheadline").value = c.subheadline;
+      document.getElementById("copy-delivery").value = c.delivery;
+    }
+
+    function saveLabInfo(e) {
+      e.preventDefault();
+      cmsData.labInfo = {
+        name: document.getElementById("info-name").value.trim(),
+        tagline: document.getElementById("info-tagline").value.trim(),
+        founder: document.getElementById("info-founder").value.trim(),
+        partner: document.getElementById("info-partner").value.trim(),
+        address: document.getElementById("info-address").value.trim(),
+        phone: document.getElementById("info-phone").value.trim(),
+        hours: document.getElementById("info-hours").value.trim(),
+        holiday: document.getElementById("info-holiday").value.trim(),
+        usp: document.getElementById("info-usp").value.trim(),
+        instagram: document.getElementById("info-instagram").value.trim(),
+        facebook: document.getElementById("info-facebook").value.trim()
+      };
+      saveCmsData("Laboratory info & hours saved.");
+    }
+
+    function saveSiteCopy(e) {
+      e.preventDefault();
+      cmsData.siteCopy = {
+        eyebrow: document.getElementById("copy-eyebrow").value.trim(),
+        headline: document.getElementById("copy-headline").value.trim(),
+        subheadline: document.getElementById("copy-subheadline").value.trim(),
+        delivery: document.getElementById("copy-delivery").value.trim()
+      };
+      saveCmsData("Homepage & quality copy saved.");
+    }
+
+    function resetCmsDefaults() {
+      cmsData = JSON.parse(JSON.stringify(DEFAULT_CMS_DATA));
+      initAdminConsole();
+      saveCmsData("Reset to default Sai Lab catalogue & info.");
+    }
+
+    function exportCmsJson() {
+      var blob = new Blob([JSON.stringify(cmsData, null, 2)], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "sailab-cms-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported JSON backup.");
+    }
+
+    function initAdminConsole() {
+      updateKpis();
+      renderTestsTable();
+      renderPackages();
+      renderDepartments();
+      populateForms();
+    }
+
+    function initPhysicsScroll() {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      var targetY = window.scrollY || window.pageYOffset || 0;
+      var currentY = targetY;
+      var rafId = null;
+      var lastTime = 0;
+      function maxScroll() { return Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+      function step(now) {
+        if (!lastTime) lastTime = now;
+        var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        var ease = 1 - Math.exp(-12.5 * dt);
+        currentY += (targetY - currentY) * ease;
+        if (Math.abs(targetY - currentY) < 0.4) {
+          currentY = targetY;
+          window.scrollTo(0, currentY);
+          rafId = null;
+          lastTime = 0;
+          return;
+        }
+        window.scrollTo(0, currentY);
+        rafId = requestAnimationFrame(step);
+      }
+      window.addEventListener("wheel", function(e) {
+        if (e.ctrlKey || e.metaKey) return;
+        if (e.target && e.target.closest && e.target.closest("select, textarea, [data-no-physics-scroll]")) return;
+        e.preventDefault();
+        var delta = e.deltaMode === 1 ? e.deltaY * 36 : e.deltaY;
+        if (!rafId) { currentY = window.scrollY || window.pageYOffset || 0; targetY = currentY; lastTime = 0; }
+        targetY = Math.max(0, Math.min(maxScroll(), targetY + delta));
+        if (!rafId) rafId = requestAnimationFrame(step);
+      }, { passive: false });
+      window.addEventListener("scroll", function() {
+        if (!rafId) { currentY = window.scrollY || window.pageYOffset || 0; targetY = currentY; }
+      }, { passive: true });
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      initPhysicsScroll();
+      try {
+        if (sessionStorage.getItem("saiLabAdminUnlocked") === "1") {
+          unlockDashboard();
+        }
+      } catch (e) {}
+    });
+  </script>
+
+
+<script src="../responsive-fixes.js"></script>
+</body></html>
